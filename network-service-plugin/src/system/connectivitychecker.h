@@ -93,6 +93,7 @@ private:
     void setConnectivity(const network::service::Connectivity &connectivity);
     void setPortalUrl(const QString &portalUrl);
     void initDefaultConnectivity();
+    void applyCheckInterval(network::service::Connectivity connectivity);
 
 private slots:
     void onUpdataActiveState(const QSharedPointer<NetworkManager::ActiveConnection> &networks);
@@ -100,6 +101,7 @@ private slots:
     void startCheck();
     void realStartCheck();
     void onActiveConnectionChanged();
+    void onCheckIntervalChanged();
 
 private:
     QTimer *m_checkTimer;
