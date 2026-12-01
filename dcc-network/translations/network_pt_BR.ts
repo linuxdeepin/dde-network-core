@@ -313,7 +313,7 @@
     </message>
     <message>
         <source>Enable &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network&apos;&gt;Wireless Network Adapter&lt;/a&gt; first if you want to use the personal hotspot.</source>
-        <translation>Ativar &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network&apos;&gt;Placa de rede Wi-Fi&lt;/a&gt; se quiser usar o hotspot pessoal.</translation>
+        <translation>Ative a &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network&apos;&gt;Placa de rede sem fio&lt;/a&gt; para usar o hotspot.</translation>
     </message>
 </context>
 <context>
@@ -523,7 +523,7 @@
     </message>
     <message>
         <source>Disable Airplane Mode first if you want to connect to a wireless network</source>
-        <translation>Desative o Modo Avião se você quiser se conectar a uma rede Wi-Fi</translation>
+        <translation>Desative o Modo Avião para se conectar a uma rede sem fio</translation>
     </message>
     <message>
         <source>Disable &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Airplane Mode&lt;/a&gt; first if you want to connect to a wireless network</source>
@@ -531,11 +531,11 @@
     </message>
     <message>
         <source>Disable hotspot first if you want to connect to a wireless network</source>
-        <translation>Desative o hotspot se você quiser se conectar a uma rede Wi-Fi</translation>
+        <translation>Desative o hotspot para se conectar a uma rede sem fio</translation>
     </message>
     <message>
         <source>&lt;a style=&apos;text-decoration: none;&apos; href=&apos;NetHotspotControlItem&apos;&gt;Disable hotspot&lt;/a&gt; first if you want to connect to a wireless network</source>
-        <translation>&lt;a style=&apos;text-decoration: none;&apos; href=&apos;NetHotspotControlItem&apos;&gt;Desative o hotspot&lt;/a&gt; se você quiser se conectar a uma rede Wi-Fi</translation>
+        <translation>&lt;a style=&apos;text-decoration: none;&apos; href=&apos;NetHotspotControlItem&apos;&gt;Desative o hotspot&lt;/a&gt; para se conectar a uma rede sem fio</translation>
     </message>
     <message>
         <source>My Networks</source>
