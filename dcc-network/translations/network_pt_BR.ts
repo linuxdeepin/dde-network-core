@@ -74,7 +74,7 @@
     </message>
     <message>
         <source>Enabling the airplane mode turns off wireless network, personal hotspot and Bluetooth</source>
-        <translation>Ativar o Modo Avião desliga a placa de rede Wi-Fi, o ponto de acesso pessoal e o Bluetooth</translation>
+        <translation>Ao ativar o modo avião, a rede sem fio, o hotspot e o Bluetooth serão desativados</translation>
     </message>
 </context>
 <context>
@@ -305,11 +305,11 @@
     </message>
     <message>
         <source>If you want to use the personal hotspot, disable Airplane Mode first and then enable the wireless network adapter.</source>
-        <translation>Se você quiser usar o ponto de acesso pessoal, desative o Modo Avião e, em seguida, ative a placa de rede Wi-Fi.</translation>
+        <translation>Para usar o hotspot, desative o Modo Avião e, em seguida, ative a placa de rede sem fio.</translation>
     </message>
     <message>
         <source>If you want to use the personal hotspot, disable &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Airplane Mode&lt;/a&gt; first and then enable the wireless network adapter.</source>
-        <translation>Se você quiser usar o ponto de acesso pessoal, desative o &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Modo Avião&lt;/a&gt; e, em seguida, ative a placa de rede Wi-Fi.</translation>
+        <translation>Para usar o hotspot, desative o &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Modo Avião&lt;/a&gt; e, em seguida, ative a placa de rede sem fio.</translation>
     </message>
     <message>
         <source>Enable &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network&apos;&gt;Wireless Network Adapter&lt;/a&gt; first if you want to use the personal hotspot.</source>
@@ -527,7 +527,7 @@
     </message>
     <message>
         <source>Disable &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Airplane Mode&lt;/a&gt; first if you want to connect to a wireless network</source>
-        <translation>Desative o &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Modo Avião&lt;/a&gt; se você quiser se conectar a uma rede Wi-Fi</translation>
+        <translation>Desative o &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Modo Avião&lt;/a&gt; para se conectar a uma rede sem fio</translation>
     </message>
     <message>
         <source>Disable hotspot first if you want to connect to a wireless network</source>
@@ -1604,7 +1604,7 @@
     <name>dde::network::NetAirplaneModeTipsItem</name>
     <message>
         <source>Disable &lt;a style=&quot;text-decoration: none;&quot; href=&quot;Airplane Mode&quot;&gt;Airplane Mode&lt;/a&gt; first if you want to connect to a wireless network</source>
-        <translation>Primeiro, desative o &lt;a style=&quot;text-decoration: none;&quot; href=&quot;Airplane Mode&quot;&gt;Modo Avião&lt;/a&gt; para conectar-se a uma rede Wi-Fi</translation>
+        <translation>Desative o &lt;a style=&quot;text-decoration: none;&quot; href=&quot;Airplane Mode&quot;&gt;Modo Avião&lt;/a&gt; para se conectar a uma rede sem fio</translation>
     </message>
 </context>
 <context>
