@@ -83,7 +83,7 @@
     </message>
     <message>
         <source>Unable to connect &quot;%1&quot;, please keep closer to the wireless router</source>
-        <translation>Impossível conectar-se a %1, aproxime-se do roteador Wi-Fi</translation>
+        <translation>Não foi possível conectar a &quot;%1&quot;, aproxime-se do roteador</translation>
     </message>
     <message>
         <source>Connection failed, unable to connect &quot;%1&quot;, wrong password</source>
@@ -95,7 +95,7 @@
     </message>
     <message>
         <source>The &quot;%1&quot; 802.11 WLAN network could not be found</source>
-        <translation>Impossível encontrar a rede Wi-Fi &quot;%1&quot;</translation>
+        <translation>Não foi possível encontrar a rede sem fio &quot;%1&quot;</translation>
     </message>
     <message>
         <source>To connect &quot;%1&quot;, please set up your authentication info after logging in</source>
@@ -155,11 +155,11 @@
     </message>
     <message>
         <source>Disable wireless connection</source>
-        <translation>Desativar conexão Wi-Fi</translation>
+        <translation>Desativar conexão sem fio</translation>
     </message>
     <message>
         <source>Enable wireless connection</source>
-        <translation>Ativar conexão Wi-Fi</translation>
+        <translation>Ativar conexão sem fio</translation>
     </message>
     <message>
         <source>Disable network</source>
