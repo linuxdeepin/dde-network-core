@@ -10,12 +10,10 @@ export DEB_LDFLAGS_MAINT_APPEND = -Wl,--as-needed -Wl,-z,relro -Wl,-z,now -Wl,-z
 # reproducible编译参数
 DEB_CMAKE_EXTRA_FLAGS += -DCMAKE_SKIP_BUILD_RPATH=ON
 
-DISTRO = $(shell lsb_release -is)
-ifeq ($(DISTRO),Deepin)
-	ENABLE_DEEPIN_NMQT=ON
-else
-	ENABLE_DEEPIN_NMQT=OFF
-endif
+# Deepin's NetworkManagerQt carries private API extensions.  This Debian
+# packaging targets Deepin, so always enable them here; other distributions
+# keep the CMake default of OFF and use the stock NetworkManager API.
+ENABLE_DEEPIN_NMQT=ON
 
 VERSION = $(DEB_VERSION_UPSTREAM)
 PACK_VER = $(shell echo $(VERSION) | awk -F'[+_~-]' '{print $$1}')
