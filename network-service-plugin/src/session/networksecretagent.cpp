@@ -700,9 +700,10 @@ bool NetworkSecretAgent::processGetSecrets(SecretsRequest &request)
                     setting.insert(secretKey, secretStr);
                 } else if (allowInteraction && isMustAsk(request.connection, request.settingName, secretKey)) {
                     askItems.append(secretKey);
-                    if (!secretStr.isEmpty()) {
-                        propMap.insert(secretKey, secretStr);
-                    }
+                    // Do not pre-fill the old secret when NetworkManager asks
+                    // for a new one after an authentication failure.  Keeping
+                    // the old value makes it far too easy to resend the same
+                    // wrong password and loop forever.
                 }
             } break;
             case Setting::AgentOwned:

@@ -82,7 +82,9 @@ void NetworkSecretDialog::initUI()
     auto envType = qEnvironmentVariable("XDG_SESSION_TYPE");
     bool bWayland = envType.contains("wayland");
     if (bWayland) {
-        setWindowFlags(Qt::WindowStaysOnTopHint | Qt::FramelessWindowHint | Qt::Tool);
+        // Treeland cannot attach Qt::Tool/Frameless windows as popups.  Use
+        // a regular dialog so the password request is actually mapped.
+        setWindowFlags(Qt::Dialog | Qt::WindowStaysOnTopHint);
     } else {
         setWindowFlags(Qt::WindowStaysOnTopHint | Qt::Tool);
     }

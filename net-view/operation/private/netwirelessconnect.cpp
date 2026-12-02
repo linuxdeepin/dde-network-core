@@ -18,6 +18,7 @@
 #include <wirelessdevice.h>
 
 #include <QDBusMetaType>
+#include <QDBusPendingCallWatcher>
 
 using namespace NetworkManager;
 
@@ -422,7 +423,10 @@ void NetWirelessConnect::activateConnection()
         QVariantMap options;
         options.insert("persist", "memory");
         options.insert("flags", MANUAL);
-        addAndActivateConnection2(m_connectionSettings->toMap(), m_device->path(), accessPointPath, options).waitForFinished();
+        auto reply = NetworkManager::addAndActivateConnection2Compat(m_connectionSettings->toMap(), m_device->path(), accessPointPath, options);
+        reply.waitForFinished();
+        if (reply.isError())
+            qCWarning(DNC) << "Failed to add and activate connection:" << reply.error().message();
         return;
     }
     // 隐藏网络或设置过密码的需要update
@@ -447,7 +451,13 @@ void NetWirelessConnect::activateConnection()
         QVariantMap options;
         options.insert("persist", "memory");
         options.insert("flags", MANUAL);
-        NetworkManager::activateConnection2(conn->path(), m_device->path(), accessPointPath, options);
+        auto reply = NetworkManager::activateConnection2(conn->path(), m_device->path(), accessPointPath, options);
+        auto *watcher = new QDBusPendingCallWatcher(reply, this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, watcher, [watcher]() {
+            if (watcher->isError())
+                qCWarning(DNC) << "Failed to activate connection:" << watcher->error().message();
+            watcher->deleteLater();
+        });
     }
 }
 

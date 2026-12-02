@@ -1058,7 +1058,7 @@ void NetManagerThreadPrivate::doConnectOrInfo(const QString &id, NetType::NetIte
                 options.insert("persist", "memory");
                 options.insert("flags", MANULCONNECTION);
                 applyDadTimeout(settings);
-                QDBusPendingReply<QDBusObjectPath, QDBusObjectPath> reply = NetworkManager::addAndActivateConnection2(settings->toMap(), devPath, ap->path(), options);
+                QDBusPendingReply<QDBusObjectPath, QDBusObjectPath> reply = NetworkManager::addAndActivateConnection2Compat(settings->toMap(), devPath, ap->path(), options);
                 if (reply.isError()) {
                     qCWarning(DNC) << "activateConnection fiald:" << reply.error().message();
                 }
@@ -1697,7 +1697,7 @@ void NetManagerThreadPrivate::doSetConnectInfo(const QString &id, NetType::NetIt
                 options.insert("persist", "memory");
                 options.insert("flags", MANULCONNECTION);
             }
-            reply = NetworkManager::addAndActivateConnection2(addSettings, devPath, QString(), options);
+            reply = NetworkManager::addAndActivateConnection2Compat(addSettings, devPath, QString(), options);
         }
         reply.waitForFinished();
         const QString &connPath = reply.argumentAt(0).value<QDBusObjectPath>().path();
@@ -1744,10 +1744,22 @@ void NetManagerThreadPrivate::doSetConnectInfo(const QString &id, NetType::NetIt
             switch (settings->connectionType()) {
             case ConnectionSettings::Pppoe:
             case ConnectionSettings::Wireless: {
-                QVariantMap option;
-                option.insert("flags", MANULCONNECTION);
-                QDBusPendingReply<> reply = NetworkManager::activateConnection2(connection->path(), devPath, QString(), option);
-                reply.waitForFinished();
+                // Keep the Deepin-specific activation path where it exists.
+                // Stock NetworkManager has no ActivateConnection2; use the
+                // standard activation call once instead of falling through
+                // to it after a failed extension call.
+                if constexpr (NetworkManager::supportsActivateConnection2()) {
+                    QVariantMap option;
+                    option.insert("flags", MANULCONNECTION);
+                    QDBusPendingReply<> reply = NetworkManager::activateConnection2(connection->path(), devPath, QString(), option);
+                    reply.waitForFinished();
+                    if (reply.isError())
+                        qCWarning(DNC) << "Failed to activate connection:" << reply.error().message();
+                } else {
+                    NetworkManager::activateConnection(connection->path(), devPath, QString());
+                    break;
+                }
+                [[fallthrough]];
             }
             // case ConnectionSettings::Wired:
             // case ConnectionSettings::Vpn:
