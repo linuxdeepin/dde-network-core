@@ -45,6 +45,7 @@ target_include_directories(${BIN_NAME} PUBLIC
   ${DTK_NS}::Core
   ${QGSettings_INCLUDE_DIRS}
   ${CURL_INCLUDE_DIRS}
+  ${CMAKE_SOURCE_DIR}/src
   src
   src/system
   src/session
@@ -63,6 +64,7 @@ target_link_libraries(${BIN_NAME} PRIVATE
   ${DTK_NS}::Core
   ${QGSettings_LIBRARIES}
   ${CURL_LIBRARIES}
+  dde-network-core6
 )
 
 if (CMAKE_BUILD_TYPE STREQUAL "Debug")

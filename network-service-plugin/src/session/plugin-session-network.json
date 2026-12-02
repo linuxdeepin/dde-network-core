@@ -10,7 +10,7 @@
       "path": "/org/deepin/service/SessionNetwork"
     },
     {
-      "path": "org.deepin.dde.Network1"
+      "path": "/org/deepin/dde/Network1"
     }
   ]
 }

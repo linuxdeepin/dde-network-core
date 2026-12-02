@@ -835,7 +835,7 @@ void WirelessDeviceManagerRealize::connectNetwork(const AccessPoints *accessPoin
         QVariantMap options;
         options.insert("persist", "memory");
         options.insert("flags", MANUAL);
-        QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(NetworkManager::addAndActivateConnection2(settings->toMap(), m_device->uni(), accessPoint->path(), options));
+        QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(NetworkManager::addAndActivateConnection2Compat(settings->toMap(), m_device->uni(), accessPoint->path(), options));
         connect(watcher, &QDBusPendingCallWatcher::finished, watcher, &QDBusPendingCallWatcher::deleteLater);
         connect(watcher, &QDBusPendingCallWatcher::finished, this, [watcher, accessPoint, this](QDBusPendingCallWatcher *wSelf) {
             QDBusPendingReply<QDBusObjectPath> reply = *wSelf;

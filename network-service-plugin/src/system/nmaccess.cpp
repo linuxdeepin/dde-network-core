@@ -4,6 +4,7 @@
 #include "nmaccess.h"
 
 #include "settingconfig.h"
+#include "impl/networkmanager/nmnetworkmanager.h"
 
 #include <NetworkManagerQt/ActiveConnection>
 #include <NetworkManagerQt/Connection>
@@ -15,6 +16,7 @@
 #include <NetworkManagerQt/WirelessSetting>
 #include <NetworkManagerQt/WirelessDevice>
 
+#include <QDBusPendingCallWatcher>
 #include <QHash>
 #include <QSet>
 #include <QMutex>
@@ -568,9 +570,17 @@ void NetworkManagerProxy::applyPrimaryDeviceMetrics(const QString &primaryUni)
         }
 
         // Reapply 签名: (a{sa{sv}}tu) — settings_map, version_id(0), flags
-        const uint flags = static_cast<uint>(SettingConfig::instance()->reapplyFlags());
+        const uint flags = NetworkManager::compatReapplyFlags(
+                static_cast<uint>(SettingConfig::instance()->reapplyFlags()));
         for (auto it = deviceSettings.constBegin(); it != deviceSettings.constEnd(); ++it) {
-            it.key()->reapplyConnection(it.value(), 0, flags);
+            auto *watcher = new QDBusPendingCallWatcher(
+                    it.key()->reapplyConnection(it.value(), 0, flags));
+            QObject::connect(watcher, &QDBusPendingCallWatcher::finished, watcher,
+                             [watcher]() {
+                if (watcher->isError())
+                    qCWarning(DSM()) << "reapplyConnection failed:" << watcher->error().message();
+                watcher->deleteLater();
+            });
         }
     });
 }
