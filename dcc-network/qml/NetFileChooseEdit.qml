@@ -22,7 +22,7 @@ RowLayout {
             visible: false
             nameFilters: root.nameFilters
             onAccepted: {
-                edit.text = currentFile.toString().replace("file://", "")
+                edit.text = currentFile.toString().replace(/^file:\/\//, "")
                 dataItem.editClicked()
                 this.destroy(10)
             }

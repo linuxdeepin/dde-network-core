@@ -119,15 +119,15 @@ DccTitleObject {
                 saveConfig["identity"] = root.config802_1x["identity"]
                 saveConfig["private-key-password-flags"] = root.pwdFlays
                 saveConfig["private-key-password"] = pwdStr
-                // 文件类型需要以\0结尾
+                // 证书路径需要以 file:// 前缀并以 \0 结尾，否则会被 NetworkManager 当作 blob 数据
                 if (root.config802_1x.hasOwnProperty("private-key") && root.config802_1x["private-key"] !== "") {
-                    saveConfig["private-key"] = NetUtils.strToByteArray(root.config802_1x["private-key"])
+                    saveConfig["private-key"] = NetUtils.strToNmPathByteArray(root.config802_1x["private-key"])
                 }
                 if (root.config802_1x.hasOwnProperty("ca-cert") && root.config802_1x["ca-cert"] !== "") {
-                    saveConfig["ca-cert"] = NetUtils.strToByteArray(root.config802_1x["ca-cert"])
+                    saveConfig["ca-cert"] = NetUtils.strToNmPathByteArray(root.config802_1x["ca-cert"])
                 }
                 if (root.config802_1x.hasOwnProperty("client-cert") && root.config802_1x["client-cert"] !== "") {
-                    saveConfig["client-cert"] = NetUtils.strToByteArray(root.config802_1x["client-cert"])
+                    saveConfig["client-cert"] = NetUtils.strToNmPathByteArray(root.config802_1x["client-cert"])
                 }
                 break
             case "md5":
@@ -143,7 +143,7 @@ DccTitleObject {
                 saveConfig["anonymous-identity"] = root.config802_1x["anonymous-identity"]
                 saveConfig["phase1-fast-provisioning"] = root.config802_1x["phase1-fast-provisioning"]
                 if (root.config802_1x.hasOwnProperty("pac-file") && root.config802_1x["pac-file"] !== "") {
-                    saveConfig["pac-file"] = NetUtils.strToByteArray(root.config802_1x["pac-file"])
+                    saveConfig["pac-file"] = root.config802_1x["pac-file"]
                 }
                 saveConfig["phase2-auth"] = root.config802_1x["phase2-auth"]
                 break
@@ -153,7 +153,7 @@ DccTitleObject {
                 saveConfig["password"] = pwdStr
                 saveConfig["anonymous-identity"] = root.config802_1x["anonymous-identity"]
                 if (root.config802_1x.hasOwnProperty("ca-cert") && root.config802_1x["ca-cert"] !== "") {
-                    saveConfig["ca-cert"] = NetUtils.strToByteArray(root.config802_1x["ca-cert"])
+                    saveConfig["ca-cert"] = NetUtils.strToNmPathByteArray(root.config802_1x["ca-cert"])
                 }
                 saveConfig["phase2-auth"] = root.config802_1x["phase2-auth"]
                 break
@@ -163,7 +163,7 @@ DccTitleObject {
                 saveConfig["password"] = pwdStr
                 saveConfig["anonymous-identity"] = root.config802_1x["anonymous-identity"]
                 if (root.config802_1x.hasOwnProperty("ca-cert") && root.config802_1x["ca-cert"] !== "") {
-                    saveConfig["ca-cert"] = NetUtils.strToByteArray(root.config802_1x["ca-cert"])
+                    saveConfig["ca-cert"] = NetUtils.strToNmPathByteArray(root.config802_1x["ca-cert"])
                 }
                 saveConfig["phase1-peapver"] = root.config802_1x["phase1-peapver"]
                 saveConfig["phase2-auth"] = root.config802_1x["phase2-auth"]
@@ -224,7 +224,7 @@ DccTitleObject {
     }
 
     function removeTrailingNull(str) {
-        return str ? str.toString().replace(/\0+$/, '') : ""
+        return NetUtils.nmPathToString(str)
     }
 
     name: "secretTitle"
