@@ -64,6 +64,32 @@ function removeTrailingNull(str) {
     return str ? str.toString().replace(/\0+$/, '') : ""
 }
 
+// 判断字符串是否已经是 NetworkManager 支持的证书 URI/数据格式
+function isNmCertUri(data) {
+    return data.indexOf("file://") === 0
+        || data.indexOf("pkcs11:") === 0
+        || data.indexOf("data:") === 0
+}
+
+// 将本地路径转为 NetworkManager 802-1x 证书路径格式（file:// 前缀 + 路径 + \0）
+// 已有连接中的证书值通常是 ArrayBuffer，保持原样，避免把 blob 数据或 pkcs11 URI 当成文件路径
+function strToNmPathByteArray(data) {
+    if (typeof data !== 'string')
+        return data
+    if (data === "")
+        return undefined
+    if (!isNmCertUri(data))
+        data = "file://" + data
+    return strToByteArray(data)
+}
+
+// 从 NetworkManager 802-1x 证书路径格式中取出本地路径
+function nmPathToString(data) {
+    if (!data)
+        return ""
+    return data.toString().replace(/^file:\/\//, "").replace(/\0+$/, "")
+}
+
 function numToIp(num) {
     const ips = [0, 0, 0, 0]
     for (var i = 0; i < 4; i++) {
