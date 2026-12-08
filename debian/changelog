@@ -1,3 +1,19 @@
+dde-network-core (2.0.110) unstable; urgency=medium
+
+  * chore: Sync by
+    https://github.com/linuxdeepin/.github/commit/88d36aea6c90c8d1de4d42
+    c68aebbf72bcb80b1c
+  * fix: find Qt6 WaylandClientPrivate package for Qt 6.10 and later
+  * i18n: Translate dde-network-core_en_US.ts in pt_BR
+  * i18n: Translate network_en_US.ts in pt_BR
+  * i18n: Translate dock-network-plugin_en_US.ts in pt_BR
+  * chore: Sync release-line guard template
+  * fix: support stock NetworkManager D-Bus API
+  * chore(debian): enable ENABLE_DEEPIN_NMQT unconditionally
+  * fix: use file:// path scheme for 802.1x certificates
+
+ -- Ivy233 <wangjinrun@uniontech.com>  Tue, 08 Dec 2026 16:38:38 +0800
+
 dde-network-core (2.0.109) unstable; urgency=medium
 
   * feat: add DConfig policies for network module paths
