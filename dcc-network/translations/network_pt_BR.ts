@@ -554,7 +554,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>Feito</translation>
+        <translation>Concluído</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -643,7 +643,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>Feito</translation>
+        <translation>Concluído</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -758,7 +758,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>Feito</translation>
+        <translation>Concluído</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -1585,7 +1585,7 @@
     </message>
     <message>
         <source>Authentication is required</source>
-        <translation>É necessária autenticação</translation>
+        <translation>A necessária autenticação</translation>
     </message>
     <message>
         <source>Username</source>
