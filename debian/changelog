@@ -1,3 +1,10 @@
+dde-network-core (2.0.95.1) unstable; urgency=medium
+
+  * fix: use file:// path scheme for 802.1x certificates
+  * fix(network-service): sanitize time settings
+
+ -- wangjinrun <wangjinrun@uniontech.com>  Wed, 09 Dec 2026 14:20:55 +0800
+
 dde-network-core (2.0.95) unstable; urgency=medium
 
   * fix: resolve network detection failure and ping-pong switching in
