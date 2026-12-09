@@ -712,6 +712,14 @@ void NetworkStateHandler::onAirplaneModeEnabledChanged(bool enabled)
     }
     m_resetWifiOSDEnableTimer->stop();
     m_resetWifiOSDEnableTimer->start();
+    // enableNotify() keeps notifications disabled for a short grace period
+    // after wake. Suppress the airplane OSD there too: the daemon may emit
+    // Enabled changes while rfkill devices are re-enumerated, and those are
+    // not user actions.
+    if (!m_notifyEnabled) {
+        qCDebug(DSM()) << "suppress airplane OSD during sleep/resume";
+        return;
+    }
     // if enabled is true, airplane is on
     if (enabled) {
         showOSD("AirplaneModeOn");
