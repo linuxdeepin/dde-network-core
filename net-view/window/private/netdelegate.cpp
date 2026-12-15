@@ -656,7 +656,7 @@ NetWirelessWidget::~NetWirelessWidget() { }
 void NetWirelessWidget::updateIcon()
 {
     NetWirelessItem *item = NetItem::toItem<NetWirelessItem>(this->item());
-    m_iconBut->setIcon(QIcon::fromTheme(QString("network-wireless%1-symbolic").arg((item->flags() ? "-6" : "") + NetManager::StrengthLevelString(item->strengthLevel()) + (item->isSecure() ? "-secure" : ""))));
+    m_iconBut->setIcon(QIcon::fromTheme(QString("network-wireless%1-symbolic").arg((item->flags() == 2 ? "-7" : item->flags() == 1 ? "-6" : "") + NetManager::StrengthLevelString(item->strengthLevel()) + (item->isSecure() ? "-secure" : ""))));
 }
 
 void NetWirelessWidget::onStatusChanged(NetType::NetConnectionStatus status)

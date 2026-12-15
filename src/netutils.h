@@ -30,6 +30,9 @@ namespace network {
 // wifi6的标记
 #define AP_FLAGS_HE 0x10
 
+// wifi7的标记
+#define AP_FLAGS_EHT 0x20
+
 // using NetworkInter = com::deepin::daemon::Network;
 
 Connectivity connectivityValue(uint sourceConnectivity);

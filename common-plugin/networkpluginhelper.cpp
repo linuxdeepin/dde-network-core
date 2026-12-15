@@ -221,14 +221,13 @@ QString NetworkPluginHelper::iconPath(int colorType) const
         break;
     case PluginState::Connected:
     case PluginState::WirelessConnected: {
-        bool isWlan6 = false;
         AccessPoints *activeAp = getStrongestAp();
-        if (activeAp) {
-            isWlan6 = (activeAp->type() == AccessPoints::WlanType::wlan6);
-        }
+        AccessPoints::WlanType wlanType = activeAp ? activeAp->type() : AccessPoints::WlanType::wlan;
 
         stateString = getStrengthStateString(activeAp ? activeAp->strength() : 0);
-        if (isWlan6) {
+        if (wlanType == AccessPoints::WlanType::wlan7) {
+            iconString = QString("wireless7-%1-symbolic").arg(stateString);
+        } else if (wlanType == AccessPoints::WlanType::wlan6) {
             iconString = QString("wireless6-%1-symbolic").arg(stateString);
         } else {
             iconString = QString("wireless-%1-symbolic").arg(stateString);
@@ -273,14 +272,13 @@ QString NetworkPluginHelper::iconPath(int colorType) const
     case PluginState::ConnectNoInternet:
     case PluginState::WirelessConnectNoInternet: {
         // 无线已连接但无法访问互联网 offline
-        bool isWlan6 = false;
         AccessPoints *connectedAp = getConnectedAp();
-        if (connectedAp) {
-            isWlan6 = (connectedAp->type() == AccessPoints::WlanType::wlan6);
-        }
+        AccessPoints::WlanType wlanType = connectedAp ? connectedAp->type() : AccessPoints::WlanType::wlan;
 
         stateString = "offline";
-        if (isWlan6) {
+        if (wlanType == AccessPoints::WlanType::wlan7) {
+            iconString = QString("wireless7-%1-symbolic").arg(stateString);
+        } else if (wlanType == AccessPoints::WlanType::wlan6) {
             iconString = QString("wireless6-%1-symbolic").arg(stateString);
         } else {
             iconString = QString("wireless-%1-symbolic").arg(stateString);

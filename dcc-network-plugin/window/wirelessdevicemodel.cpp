@@ -162,7 +162,13 @@ QVariant WirelessDeviceModel::data(const QModelIndex &index, int role) const
         return ap->ssid();
     case Qt::DecorationRole: {
         int strength = ap->strength();
-        QString icon = ap->type() == AccessPoints::WlanType::wlan6 ? QLatin1String("dcc_wireless6-") : QLatin1String("dcc_wireless-");
+        QString icon;
+        if (ap->type() == AccessPoints::WlanType::wlan7)
+            icon = QLatin1String("dcc_wireless7-");
+        else if (ap->type() == AccessPoints::WlanType::wlan6)
+            icon = QLatin1String("dcc_wireless6-");
+        else
+            icon = QLatin1String("dcc_wireless-");
         if (strength > 65)
             icon += "8";
         else if (strength > 55)

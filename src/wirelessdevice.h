@@ -74,7 +74,7 @@ class AccessPoints : public QObject
     Q_PROPERTY(bool connected READ connected)
 
 public:
-    enum class WlanType { wlan, wlan6 };
+    enum class WlanType { wlan, wlan6, wlan7 };
 
     AccessPoints(AccessPointProxy *proxy, QObject *parent = nullptr);
     ~AccessPoints();
