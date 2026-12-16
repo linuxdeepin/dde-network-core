@@ -27,7 +27,7 @@
     </message>
     <message>
         <source>Not connected</source>
-        <translation type="unfinished"/>
+        <translation>No conectado</translation>
     </message>
 </context>
 <context>
@@ -500,7 +500,7 @@
     </message>
     <message>
         <source>Open a browser to authenticate</source>
-        <translation type="unfinished"/>
+        <translation>Abrir un navegador para autenticarse</translation>
     </message>
 </context>
 <context>
@@ -543,7 +543,7 @@
     </message>
     <message>
         <source>Open a browser to authenticate</source>
-        <translation type="unfinished"/>
+        <translation>Abrir un navegador para autenticarse</translation>
     </message>
 </context>
 <context>
@@ -703,35 +703,35 @@
     </message>
     <message>
         <source>When enabled, only traffic to the target network is routed through the VPN. Other traffic continues to use the local network connection.</source>
-        <translation type="unfinished"/>
+        <translation>Cuando está habilitado, solo el tráfico dirigido a la red de destino se enruta a través de la VPN. El resto del tráfico sigue utilizando la conexión de red local.</translation>
     </message>
     <message>
         <source>VPN DNS Mode</source>
-        <translation type="unfinished"/>
+        <translation>Modo DNS de VPN</translation>
     </message>
     <message>
         <source>The system uses both local DNS and VPN DNS for resolution, and prefers the result returned first.</source>
-        <translation type="unfinished"/>
+        <translation>El sistema utiliza tanto DNS local como DNS de VPN para la resolución, y da preferencia al resultado que se obtiene primero.</translation>
     </message>
     <message>
         <source>Prefer VPN DNS. All DNS queries are sent through the VPN connection.</source>
-        <translation type="unfinished"/>
+        <translation>Dar preferencia a los DNS de la VPN. Todas las consultas DNS se envían a través de la conexión VPN.</translation>
     </message>
     <message>
         <source>Do not specify how VPN DNS is used. Keep the current system DNS resolution policy.</source>
-        <translation type="unfinished"/>
+        <translation>No especifiques cómo se utiliza el DNS de la VPN. Mantén la política actual de resolución de DNS del sistema.</translation>
     </message>
     <message>
         <source>Not Set</source>
-        <translation type="unfinished"/>
+        <translation>No establecido</translation>
     </message>
     <message>
         <source>Secondary</source>
-        <translation type="unfinished"/>
+        <translation>Secundario</translation>
     </message>
     <message>
         <source>Preferred</source>
-        <translation type="unfinished"/>
+        <translation>Preferido</translation>
     </message>
 </context>
 <context>
@@ -806,35 +806,35 @@
     </message>
     <message>
         <source>When enabled, only traffic to the target network is routed through the VPN. Other traffic continues to use the local network connection.</source>
-        <translation type="unfinished"/>
+        <translation>Cuando está habilitado, solo el tráfico dirigido a la red de destino se enruta a través de la VPN. El resto del tráfico sigue utilizando la conexión de red local.</translation>
     </message>
     <message>
         <source>VPN DNS Mode</source>
-        <translation type="unfinished"/>
+        <translation>Modo DNS de VPN</translation>
     </message>
     <message>
         <source>The system uses both local DNS and VPN DNS for resolution, and prefers the result returned first.</source>
-        <translation type="unfinished"/>
+        <translation>El sistema utiliza tanto DNS local como DNS de VPN para la resolución, y da preferencia al resultado que se obtiene primero.</translation>
     </message>
     <message>
         <source>Prefer VPN DNS. All DNS queries are sent through the VPN connection.</source>
-        <translation type="unfinished"/>
+        <translation>Dar preferencia a los DNS de la VPN. Todas las consultas DNS se envían a través de la conexión VPN.</translation>
     </message>
     <message>
         <source>Do not specify how VPN DNS is used. Keep the current system DNS resolution policy.</source>
-        <translation type="unfinished"/>
+        <translation>No especifiques cómo se utiliza el DNS de la VPN. Mantén la política actual de resolución de DNS del sistema.</translation>
     </message>
     <message>
         <source>Not Set</source>
-        <translation type="unfinished"/>
+        <translation>No establecido</translation>
     </message>
     <message>
         <source>Secondary</source>
-        <translation type="unfinished"/>
+        <translation>Secundario</translation>
     </message>
     <message>
         <source>Preferred</source>
-        <translation type="unfinished"/>
+        <translation>Preferido</translation>
     </message>
 </context>
 <context>
