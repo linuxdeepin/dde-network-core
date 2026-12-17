@@ -1,8 +1,17 @@
 cmake_minimum_required(VERSION 3.23)
 
 set(VERSION "2.0.18" CACHE STRING "define project version")
+
+# CMake >= 3.31 validates project(VERSION) as numeric-only; the debian build
+# passes the full debian version (e.g. 6.2.3deepin0) via -DVERSION, so extract
+# the leading numeric part for project() and keep the original VERSION variable
+# untouched for any other consumer.
+string(REGEX MATCH "^[0-9]+(\\.[0-9]+)*" PROJECT_NUMERIC_VERSION "${VERSION}")
+if(NOT PROJECT_NUMERIC_VERSION)
+    set(PROJECT_NUMERIC_VERSION "0.0.0")
+endif()
 project(dde-network-core
-  VERSION ${VERSION}
+  VERSION ${PROJECT_NUMERIC_VERSION}
   DESCRIPTION "DDE Network Core"
   HOMEPAGE_URL "https://github.com/linuxdeepin/dde-network-core"
   LANGUAGES CXX C
