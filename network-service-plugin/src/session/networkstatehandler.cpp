@@ -55,35 +55,31 @@ const QString notifyIconMobileUnknownDisconnected = "notification-network-mobile
 
 constexpr auto DBUS_PROPERTIES_IFACE = "org.freedesktop.DBus.Properties";
 constexpr auto LOGIN1_SERVICE = "org.freedesktop.login1";
+constexpr auto AIRPLANE_MODE_SERVICE = "org.deepin.dde.AirplaneMode1";
+constexpr auto AIRPLANE_MODE_PATH = "/org/deepin/dde/AirplaneMode1";
+constexpr auto WIFI_CHANGE_SOURCE_AIRPLANE = "airplane";
+constexpr auto WIFI_CHANGE_SOURCE_USER = "user";
 
 NetworkStateHandler::NetworkStateHandler(QObject *parent)
     : QObject(parent)
     , m_notifyEnabled(true)
     , m_dbusService(new QDBusServiceWatcher("org.freedesktop.NetworkManager", QDBusConnection::systemBus(), QDBusServiceWatcher::WatchForOwnerChange, this))
     , m_replacesId(0)
-    , m_wifiOSDEnable(true)
     , m_wifiEnabled(true)
-    , m_delayShowWifiOSD(new QTimer(this))
-    , m_resetWifiOSDEnableTimer(new QTimer(this))
     , m_sessionActive(false)
     , m_sessionRemote(false)
 {
-    m_delayShowWifiOSD->setSingleShot(true);
-    m_resetWifiOSDEnableTimer->setSingleShot(true);
     connect(m_dbusService, &QDBusServiceWatcher::serviceRegistered, this, &NetworkStateHandler::init);
-    connect(m_delayShowWifiOSD, &QTimer::timeout, this, &NetworkStateHandler::delayShowWifiOSD);
-    connect(m_resetWifiOSDEnableTimer, &QTimer::timeout, this, &NetworkStateHandler::resetWifiOSDEnable);
-    connect(SettingConfig::instance(), &SettingConfig::resetWifiOSDEnableTimeoutChanged, this, &NetworkStateHandler::updateOSDTimer);
     QDBusConnection::systemBus().connect("org.deepin.dde.Network1", "/org/deepin/dde/Network1", "org.deepin.dde.Network1", "DeviceEnabled", this, SLOT(onDeviceEnabled(QDBusObjectPath, bool)));
     QDBusConnection::systemBus().connect("org.freedesktop.NetworkManager", "", "org.freedesktop.NetworkManager.VPN.Connection", "VpnStateChanged", this, SLOT(onVpnStateChanged(QDBusMessage)));
-    QDBusConnection::systemBus().connect("org.deepin.dde.AirplaneMode1", "/org/deepin/dde/AirplaneMode1", DBUS_PROPERTIES_IFACE, "PropertiesChanged", this, SLOT(onAirplaneModePropertiesChanged(QString, QVariantMap, QStringList)));
+    QDBusConnection::systemBus().connect(AIRPLANE_MODE_SERVICE, AIRPLANE_MODE_PATH, DBUS_PROPERTIES_IFACE, "PropertiesChanged", this, SLOT(onAirplaneModePropertiesChanged(QString, QVariantMap, QStringList)));
+    QDBusConnection::systemBus().connect(AIRPLANE_MODE_SERVICE, AIRPLANE_MODE_PATH, AIRPLANE_MODE_SERVICE, "WifiEnabledChanged", this, SLOT(onAirplaneModeWifiEnabledChanged(bool, QString)));
     QDBusConnection::sessionBus().connect("org.deepin.dde.Notification1", "/org/freedesktop/Notifications", "org.deepin.dde.Notification1", "NotificationClosed", this, SLOT(onNotificationClosed(uint, uint)));
     // 迁移dde-daemon/session/power1/sleep_inhibit.go ConnectHandleForSleep处理
     QDBusConnection::systemBus().connect("org.deepin.dde.Daemon1", "/org/deepin/dde/Daemon1", "org.deepin.dde.Daemon1", "HandleForSleep", this, SLOT(onHandleForSleep(bool)));
     QDBusMessage message = QDBusMessage::createMethodCall("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner");
     message << "org.freedesktop.NetworkManager";
     QDBusConnection::systemBus().callWithCallback(message, this, SLOT(init()));
-    updateOSDTimer(SettingConfig::instance()->resetWifiOSDEnableTimeout());
 
     uid_t uid = getuid();
     QDBusMessage userMsg = QDBusMessage::createMethodCall(LOGIN1_SERVICE, QString("/org/freedesktop/login1/user/_%1").arg(uid), DBUS_PROPERTIES_IFACE, "Get");
@@ -687,31 +683,38 @@ void NetworkStateHandler::onHandleForSleep(bool sleep)
     }
 }
 
-void NetworkStateHandler::onAirplaneModeWifiEnabledChanged(bool enabled)
+void NetworkStateHandler::onAirplaneModeWifiEnabledChanged(bool enabled, const QString &source)
 {
-    // 停止上次的定时器
-    if (m_delayShowWifiOSD->isActive()) {
-        m_delayShowWifiOSD->stop();
-    }
+    m_wifiEnabled = enabled;
 
-    // 如果刚刚显示了飞行模式的OSD则直接退出不显示WIFI的OSD
-    if (!m_wifiOSDEnable) {
+    // 飞行模式联动引起的 WiFi 状态变化只更新缓存，不显示 WLAN OSD。
+    if (source == QLatin1String(WIFI_CHANGE_SOURCE_AIRPLANE)) {
+        qCDebug(DSM()) << "skip WLAN OSD caused by airplane mode";
         return;
     }
-    // 等待150毫秒接收airplane.Enabled改变信号
-    m_wifiEnabled = enabled;
-    m_delayShowWifiOSD->start();
+
+    // 未知来源按静默处理，避免新增来源时误弹 OSD。
+    if (source != QLatin1String(WIFI_CHANGE_SOURCE_USER)) {
+        qCDebug(DSM()) << "skip WLAN OSD for unknown source:" << source;
+        return;
+    }
+
+    if (!m_notifyEnabled) {
+        qCDebug(DSM()) << "suppress WLAN OSD during sleep/resume";
+        return;
+    }
+
+    // if enabled is true, wifi rfkill block is true
+    // so wlan is off
+    if (m_wifiEnabled) {
+        showOSD("WLANOff");
+    } else { // if enabled is false, wifi is off
+        showOSD("WLANOn");
+    }
 }
 
 void NetworkStateHandler::onAirplaneModeEnabledChanged(bool enabled)
 {
-    // 显示飞行模式OSD时不显示WIFI连接OSD,200毫秒后恢复显示WIFI的OSD
-    m_wifiOSDEnable = false;
-    if (m_delayShowWifiOSD->isActive()) {
-        m_delayShowWifiOSD->stop();
-    }
-    m_resetWifiOSDEnableTimer->stop();
-    m_resetWifiOSDEnableTimer->start();
     // enableNotify() keeps notifications disabled for a short grace period
     // after wake. Suppress the airplane OSD there too: the daemon may emit
     // Enabled changes while rfkill devices are re-enumerated, and those are
@@ -730,10 +733,10 @@ void NetworkStateHandler::onAirplaneModeEnabledChanged(bool enabled)
 
 void NetworkStateHandler::onAirplaneModePropertiesChanged(const QString &, const QVariantMap &properties, const QStringList &)
 {
+    // WifiEnabled 的 OSD 展示由带 source 的 WifiEnabledChanged 信号处理，
+    // 这里只处理飞行模式自身的 Enabled 变化。
     if (properties.contains("Enabled")) {
         onAirplaneModeEnabledChanged(properties.value("Enabled").value<bool>());
-    } else if (properties.contains("WifiEnabled")) {
-        onAirplaneModeWifiEnabledChanged(properties.value("WifiEnabled").value<bool>());
     }
 }
 
@@ -743,37 +746,6 @@ void NetworkStateHandler::showOSD(const QString &signal)
     QDBusMessage msg = QDBusMessage::createMethodCall("org.deepin.dde.Osd1", "/org/deepin/dde/shell/osd", "org.deepin.dde.shell.osd", "ShowOSD");
     msg << signal;
     QDBusConnection::sessionBus().asyncCall(msg);
-}
-
-void NetworkStateHandler::resetWifiOSDEnable()
-{
-    qCDebug(DSM()) << "reset wifi OSD enable";
-    m_wifiOSDEnable = true;
-}
-
-void NetworkStateHandler::delayShowWifiOSD()
-{
-    // 禁用WIFI网络OSD时退出
-    if (!m_wifiOSDEnable) {
-        return;
-    }
-
-    // if enabled is true, wifi rfkill block is true
-    // so wlan is off
-    if (m_wifiEnabled) {
-        showOSD("WLANOff");
-    } else { // if enabled is false, wifi is off
-        showOSD("WLANOn");
-    }
-}
-
-void NetworkStateHandler::updateOSDTimer(int interval)
-{
-    if (interval < 60) { // 确保interval不小于60ms，避免定时器间隔过短
-        interval = 60;
-    }
-    m_delayShowWifiOSD->setInterval(interval - 50);
-    m_resetWifiOSDEnableTimer->setInterval(interval);
 }
 
 void NetworkStateHandler::initUserDisplay(const QDBusMessage &msg)
