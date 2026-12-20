@@ -33,6 +33,9 @@ public Q_SLOTS:
     void onTextChanged();
     void onReturnPressed();
 
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 private:
     QWidget *m_connectButton;
     const QMap<QString, QString> m_secretKeyStrMap;
