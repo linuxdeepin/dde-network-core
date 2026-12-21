@@ -7,7 +7,7 @@
     </message>
     <message>
         <source>Key</source>
-        <translation type="unfinished"/>
+        <translation>Tast</translation>
     </message>
     <message>
         <source>key</source>

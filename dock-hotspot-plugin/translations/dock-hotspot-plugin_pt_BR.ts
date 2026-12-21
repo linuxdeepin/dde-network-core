@@ -19,7 +19,7 @@
     </message>
     <message>
         <source>Wireless Device is Unavailable</source>
-        <translation>Dispositivo Wi-Fi indisponível</translation>
+        <translation>Dispositivo sem fio indisponível</translation>
     </message>
 </context>
 <context>
