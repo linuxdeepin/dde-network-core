@@ -126,6 +126,15 @@ bool AccessPointProxyNM::isWlan6() const
     return false;
 }
 
+bool AccessPointProxyNM::isWlan7() const
+{
+    NetworkManager::AccessPoint::Capabilities capability = m_network->referenceAccessPoint()->capabilities();
+    if (capability.testFlag(NetworkManager::AccessPoint::Capability(0x20))) // NetworkManager::AccessPoint::Capability::Eht (802.11be)
+        return true;
+
+    return false;
+}
+
 void AccessPointProxyNM::updateStrengthFromActiveAp(int strength)
 {
     if (strength == m_strength)

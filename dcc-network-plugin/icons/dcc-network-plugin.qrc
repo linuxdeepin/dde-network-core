@@ -22,5 +22,10 @@
         <file>texts/dcc_wireless6-4_16px.svg</file>
         <file>texts/dcc_wireless6-2_16px.svg</file>
         <file>texts/dcc_wireless6-0_16px.svg</file>
+        <file>texts/dcc_wireless7-8_16px.svg</file>
+        <file>texts/dcc_wireless7-6_16px.svg</file>
+        <file>texts/dcc_wireless7-4_16px.svg</file>
+        <file>texts/dcc_wireless7-2_16px.svg</file>
+        <file>texts/dcc_wireless7-0_16px.svg</file>
     </qresource>
 </RCC>

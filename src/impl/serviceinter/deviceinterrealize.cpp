@@ -932,10 +932,21 @@ void WirelessDeviceInterRealize::updateAccesspoint(const QJsonArray &json)
         return false;
     };
 
+    auto isWifi7 = [](const QJsonObject &json) {
+        if (json.contains("Flags")) {
+            int flag = json.value("Flags").toInt();
+            if (flag & AP_FLAGS_EHT)
+                return true;
+        }
+
+        return false;
+    };
+
     // 先过滤相同的ssid，找出信号强度最大的那个
     QMap<QString, int> ssidMaxStrength;
     QMap<QString, QString> ssidPath;
     QMap<QString, int> wifi6Ssids;
+    QMap<QString, int> wifi7Ssids;
     for (const QJsonValue &jsonValue : json) {
         const QJsonObject obj = jsonValue.toObject();
         const QString ssid = obj.value("Ssid").toString();
@@ -953,6 +964,8 @@ void WirelessDeviceInterRealize::updateAccesspoint(const QJsonArray &json)
             ssidMaxStrength[ssid] = strength;
             ssidPath[ssid] = path;
         }
+        if (isWifi7(obj))
+            wifi7Ssids[ssid] = obj.value("Flags").toInt();
         if (isWifi6(obj))
             wifi6Ssids[ssid] = obj.value("Flags").toInt();
     }
@@ -968,8 +981,10 @@ void WirelessDeviceInterRealize::updateAccesspoint(const QJsonArray &json)
         if (path != maxSsidPath)
             continue;
 
-        // 如果当前的SSID存在WiFi6,就让其显示WiFi6的属性
-        if (wifi6Ssids.contains(ssid))
+        // 如果当前的SSID存在WiFi7,优先显示WiFi7的属性；否则如果存在WiFi6,显示WiFi6的属性
+        if (wifi7Ssids.contains(ssid))
+            accessInfo["extendFlags"] = wifi7Ssids[ssid];
+        else if (wifi6Ssids.contains(ssid))
             accessInfo["extendFlags"] = wifi6Ssids[ssid];
 
         // 从网络列表中查找现有的网络
