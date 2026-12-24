@@ -11,7 +11,9 @@
 #include <QJsonArray>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
+#include <QShowEvent>
 
 DWIDGET_USE_NAMESPACE
 
@@ -64,6 +66,71 @@ void NetworkSecretDialog::keyPressEvent(QKeyEvent *event)
     DDialog::keyPressEvent(event);
 }
 
+void NetworkSecretDialog::showEvent(QShowEvent *event)
+{
+    DDialog::showEvent(event);
+
+    // Focus requests issued before the window is mapped are dropped on
+    // Wayland, which can leave the dialog without keyboard focus so that
+    // modifier state (Shift) is never delivered to it. Activate the window
+    // and move the focus into the first password field once it is shown.
+    activateWindow();
+    for (DLineEdit *lineEdit : m_lineEditList) {
+        if (qobject_cast<DPasswordEdit *>(lineEdit)) {
+            lineEdit->lineEdit()->setFocus(Qt::ActiveWindowFocusReason);
+            return;
+        }
+    }
+    if (!m_lineEditList.isEmpty()) {
+        m_lineEditList.first()->lineEdit()->setFocus(Qt::ActiveWindowFocusReason);
+    }
+}
+
+bool NetworkSecretDialog::eventFilter(QObject *watched, QEvent *event)
+{
+    // On some platforms (e.g. Fedora, where the dialog is spawned by the
+    // session daemon with a minimal environment) Shift+letter key events may
+    // arrive with an empty QKeyEvent::text(), so the upper-case letter never
+    // reaches the editor. Recover it from the key code and the modifiers.
+    if (event->type() == QEvent::KeyPress) {
+        QKeyEvent *keyEvent = static_cast<QKeyEvent *>(event);
+        QLineEdit *editor = qobject_cast<QLineEdit *>(watched);
+        const Qt::KeyboardModifiers reserved = Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
+        if (editor && keyEvent->text().isEmpty()
+            && (keyEvent->modifiers() & reserved) == 0
+            && keyEvent->modifiers().testFlag(Qt::ShiftModifier)
+            && keyEvent->key() >= Qt::Key_A && keyEvent->key() <= Qt::Key_Z) {
+            editor->insert(QString(QChar(keyEvent->key())));
+            return true;
+        }
+    }
+
+    return DDialog::eventFilter(watched, event);
+}
+
+bool NetworkSecretDialog::isWaylandSession()
+{
+    // The dialog is spawned by the session daemon, whose environment may not
+    // carry XDG_SESSION_TYPE (e.g. systemd/D-Bus activated services on
+    // Fedora), so prefer the platform name resolved by Qt itself.
+    const QString platformName = QGuiApplication::platformName();
+    if (platformName.startsWith(QLatin1String("wayland"))) {
+        return true;
+    }
+    if (platformName == QLatin1String("xcb")) {
+        return false;
+    }
+
+    const QString sessionType = qEnvironmentVariable("XDG_SESSION_TYPE");
+    if (sessionType.contains(QLatin1String("wayland"))) {
+        return true;
+    }
+    if (sessionType.contains(QLatin1String("x11"))) {
+        return false;
+    }
+    return !qEnvironmentVariableIsSet("DISPLAY") && qEnvironmentVariableIsSet("WAYLAND_DISPLAY");
+}
+
 void NetworkSecretDialog::parseJsonData(const QJsonDocument &jsonDoc)
 {
     m_jsonObj = jsonDoc.object();
@@ -79,8 +146,7 @@ void NetworkSecretDialog::parseJsonData(const QJsonDocument &jsonDoc)
 void NetworkSecretDialog::initUI()
 {
     setAccessibleName("NetworkSecretDialog");
-    auto envType = qEnvironmentVariable("XDG_SESSION_TYPE");
-    bool bWayland = envType.contains("wayland");
+    bool bWayland = isWaylandSession();
     if (bWayland) {
         // Treeland cannot attach Qt::Tool/Frameless windows as popups.  Use
         // a regular dialog so the password request is actually mapped.
@@ -128,6 +194,7 @@ void NetworkSecretDialog::initUI()
         lineEdit->setCopyEnabled(false);
         lineEdit->setCutEnabled(false);
         lineEdit->setObjectName("SecretDialogLineEdit_" + secret);
+        lineEdit->lineEdit()->installEventFilter(this);
         gridLayout->addWidget(new QLabel(label + ":"), row, 0);
         gridLayout->addWidget(lineEdit, row, 1);
         m_lineEditList.append(lineEdit);

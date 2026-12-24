@@ -8,7 +8,9 @@
 #include <DSuggestButton>
 
 #include <QApplication>
+#include <QKeyEvent>
 #include <QLayout>
+#include <QLineEdit>
 
 DWIDGET_USE_NAMESPACE
 
@@ -80,6 +82,7 @@ void NetSecretWidget::initUI(const QVariantMap &param)
         lineEdit->lineEdit()->setMaxLength(256);
         lineEdit->setObjectName("SecretLineEdit_" + key);
         lineEdit->setContextMenuPolicy(Qt::NoContextMenu);
+        lineEdit->lineEdit()->installEventFilter(this);
         if (!focusWidget && lineEdit->text().isEmpty())
             focusWidget = lineEdit;
         lineEdit->setProperty("key", key);
@@ -122,6 +125,27 @@ void NetSecretWidget::setFocusToEdit()
     }
 
     m_passwordWidget->setFocus();
+}
+
+bool NetSecretWidget::eventFilter(QObject *watched, QEvent *event)
+{
+    // On some platforms (e.g. Fedora) Shift+letter key events may arrive with
+    // an empty QKeyEvent::text(), so the upper-case letter never reaches the
+    // editor. Recover it from the key code and the modifiers.
+    if (event->type() == QEvent::KeyPress) {
+        QKeyEvent *keyEvent = static_cast<QKeyEvent *>(event);
+        QLineEdit *editor = qobject_cast<QLineEdit *>(watched);
+        const Qt::KeyboardModifiers reserved = Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
+        if (editor && keyEvent->text().isEmpty()
+            && (keyEvent->modifiers() & reserved) == 0
+            && keyEvent->modifiers().testFlag(Qt::ShiftModifier)
+            && keyEvent->key() >= Qt::Key_A && keyEvent->key() <= Qt::Key_Z) {
+            editor->insert(QString(QChar(keyEvent->key())));
+            return true;
+        }
+    }
+
+    return QWidget::eventFilter(watched, event);
 }
 
 void NetSecretWidget::showError(const QVariantMap &param)

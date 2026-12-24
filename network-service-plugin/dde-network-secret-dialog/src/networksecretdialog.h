@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2011 - 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2011 - 2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -21,6 +21,8 @@ public:
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;
+    void showEvent(QShowEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private slots:
     void parseJsonData(const QJsonDocument &jsonDoc);
@@ -34,6 +36,8 @@ private slots:
     bool wpaPskIsValid(const QString &psk);
 
 private:
+    static bool isWaylandSession();
+
     QJsonObject m_jsonObj;
     const QMap<QString, QString> m_secretKeyStrMap;
     const QMap<QString, QString> m_propMap;
