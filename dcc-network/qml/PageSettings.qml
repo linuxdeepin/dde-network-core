@@ -50,6 +50,8 @@ DccObject {
             parentName: root.parentUrl + "/body"
             weight: 200
             onEditClicked: modified = true
+            connectionUuid: root.config && root.config.connection ? root.config.connection.uuid : ""
+            itemId: root.netItem ? root.netItem.id : ""
         }
         SectionIPv4 {
             name: "SectionIpv4_3"
@@ -84,6 +86,8 @@ DccObject {
     onConfigChanged: {
         sectionGeneric.setConfig(config.connection)
         sectionSecret.type = type
+        sectionSecret.connectionUuid = config.connection ? config.connection.uuid : ""
+        sectionSecret.itemId = root.netItem ? root.netItem.id : ""
         sectionSecret.setConfigWSecurity(config["802-11-wireless-security"])
         sectionSecret.setConfig802_1x(config["802-1x"])
         sectionIPv4.setConfig(config.ipv4)

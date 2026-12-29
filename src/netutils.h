@@ -9,6 +9,7 @@
 #include "networkinter.h"
 
 #include <NetworkManagerQt/ActiveConnection>
+#include <NetworkManagerQt/Connection>
 
 #include <QDebug>
 #include <QJsonObject>
@@ -39,6 +40,7 @@ QByteArray ssidForSave(const QByteArray &rawSsid, const QString &displaySsid);  
 DeviceStatus convertDeviceStatus(int sourceDeviceStatus);
 ConnectionStatus convertConnectionStatus(int sourceConnectionStatus);
 ConnectionStatus convertStateFromNetworkManager(NetworkManager::ActiveConnection::State state);
+bool isConnectionSavedToDisk(const NetworkManager::Connection::Ptr &connection);
 }
 }
 #endif  // NETUTILS_H

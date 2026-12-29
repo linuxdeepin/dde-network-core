@@ -1,3 +1,4 @@
 usr/lib/*/libdde-network-core*.so*
 usr/share/dsg/configs/org.deepin.dde.network/org.deepin.dde.network.json
 usr/share/dde-network-core/translations
+etc/NetworkManager/conf.d/20-keyfile-crypto-dbus.conf

@@ -36,7 +36,7 @@ ConfigSetting::ConfigSetting(QObject *parent)
     , m_disableAllNotify(false)
     , m_inputPasswordByPopoutDialog(false)
     , m_enablePasswordFlag(true)
-    , m_showPasswordRevealButton(false)
+    , m_showPasswordRevealButton(true)
     , m_showWepOptions(true)
     , m_maxDnsCount(4)
     , m_dadTimeout(5000)
@@ -117,7 +117,11 @@ void ConfigSetting::onValueChanged(const QString &key)
     } else if (key == "enablePasswordFlag") {
         m_enablePasswordFlag = dConfig->value("enablePasswordFlag", true).toBool();
     } else if (key == "showPasswordRevealButton") {
-        m_showPasswordRevealButton = dConfig->value("showPasswordRevealButton", false).toBool();
+        bool show = dConfig->value("showPasswordRevealButton", true).toBool();
+        if (m_showPasswordRevealButton != show) {
+            m_showPasswordRevealButton = show;
+            emit showPasswordRevealButtonChanged(m_showPasswordRevealButton);
+        }
     } else if (key == "showWepOptions") {
         m_showWepOptions = dConfig->value("showWepOptions", true).toBool();
     } else if (key == "maxDnsCount") {

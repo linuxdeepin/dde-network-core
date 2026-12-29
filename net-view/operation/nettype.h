@@ -145,6 +145,14 @@ public:
         Socks5,   // sock5类型
     };
     Q_ENUM(ProxyType)
+
+    enum SecretFlagType {
+        SecretFlagNone = 0,
+        SecretFlagAgentOwned = 0x01,
+        SecretFlagNotSaved = 0x02,
+        SecretFlagNotRequired = 0x04,
+    };
+    Q_ENUM(SecretFlagType)
 };
 } // namespace network
 } // namespace dde

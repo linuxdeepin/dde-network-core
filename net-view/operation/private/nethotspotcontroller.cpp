@@ -176,10 +176,7 @@ void NetHotspotController::updateConfig()
         ipv4Setting->setMethod(NetworkManager::Ipv4Setting::ConfigMethod::Shared);
         ipv4Setting->setInitialized(true);
     } else {
-        // conn->secrets会触发两次itemChanged信号
-        m_updateCount = 2;
-        NetworkManager::WirelessSecuritySetting::Ptr const sSetting = settings->setting(NetworkManager::Setting::SettingType::WirelessSecurity).staticCast<NetworkManager::WirelessSecuritySetting>();
-        sSetting->secretsFromMap(conn->secrets(sSetting->name()).value().value(sSetting->name()));
+        // 不预取密码，界面点击显示密码时按需获取
     }
 
     const NMVariantMapMap &settingsMap = settings->toMap();

@@ -11,6 +11,13 @@ import org.deepin.dcc.network 1.0
 DccTitleObject {
     id: root
     property var config: null
+    property string connectionUuid: ""
+    property string itemId: ""
+    property string pwdState: "NoSecret"
+    property string pwdStr: ""
+    property bool secretHasSaved: false
+    property int secretResetToken: 0
+    property bool secretFetching: false
 
     property string errorKey: ""
     signal editClicked
@@ -18,8 +25,27 @@ DccTitleObject {
     function setConfig(c) {
         errorKey = ""
         root.config = c !== undefined ? c : {}
+        let flags = root.config.hasOwnProperty("password-flags") ? root.config["password-flags"] : 0
+        root.secretHasSaved = !isNewConnection() && flags !== NetType.SecretFlagNotSaved
+        root.pwdState = root.secretHasSaved ? "HasSecretNotFetched" : "NoSecret"
+        root.pwdStr = ""
+        root.secretResetToken++
+    }
+    function syncConfigPassword(state, text) {
+        root.pwdState = state
+        root.pwdStr = text
+        if (state === "SecretFetched" || state === "SecretModified") {
+            root.config.password = text
+        } else {
+            delete root.config.password
+        }
     }
     function getConfig() {
+        if (root.pwdState === "SecretFetched" || root.pwdState === "SecretModified") {
+            root.config.password = root.pwdStr
+        } else {
+            delete root.config.password
+        }
         return root.config
     }
     function checkInput() {
@@ -27,7 +53,8 @@ DccTitleObject {
             errorKey = "username"
             return false
         }
-        if (!root.config.hasOwnProperty("password") || root.config.password.length === 0) {
+        let needCheck = root.pwdState === "NoSecret" || root.pwdState === "SecretModified" || root.pwdState === "SecretFetched"
+        if (needCheck && (!root.config.hasOwnProperty("password") || root.config.password.length === 0)) {
             errorKey = "password"
             return false
         }
@@ -42,6 +69,7 @@ DccTitleObject {
         parentName: root.parentName
         weight: root.weight + 20
         pageType: DccObject.Item
+        enabled: !root.secretFetching
         page: DccGroupView {}
         DccObject {
             name: "username"
@@ -102,8 +130,17 @@ DccTitleObject {
                 objectName: "Password"
                 Accessible.role: Accessible.EditableText
                 dataItem: root
-                text: root.config.hasOwnProperty("password") ? root.config.password : ""
-                onTextUpdated: root.config.password = text
+                connectionUuid: root.connectionUuid
+                itemId: root.itemId
+                settingName: "pppoe"
+                secretKey: "password"
+                initialHasSaved: root.secretHasSaved
+                initialText: root.pwdState === "SecretModified" || root.pwdState === "SecretFetched" ? root.pwdStr : ""
+                resetToken: root.secretResetToken
+                onFetchingChanged: root.secretFetching = fetching
+                onSecretStateUpdated: function(state, text) {
+                    root.syncConfigPassword(state, text)
+                }
             }
         }
     }

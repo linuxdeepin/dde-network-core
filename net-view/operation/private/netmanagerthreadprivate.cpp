@@ -42,12 +42,42 @@
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QProcess>
 #include <QThread>
 
 using namespace NetworkManager;
 
 namespace dde {
+
+namespace {
+
+const QString S_PasswordPlaceholder = QStringLiteral("ENC:CRYPTO");
+
+void stripPasswordPlaceholder(QVariant &value)
+{
+    if (value.metaType().id() == QMetaType::QVariantMap) {
+        QVariantMap map = value.toMap();
+        for (auto it = map.begin(); it != map.end();) {
+            if (it.value().metaType().id() == QMetaType::QString && it.value().toString() == S_PasswordPlaceholder) {
+                it = map.erase(it);
+            } else {
+                stripPasswordPlaceholder(it.value());
+                ++it;
+            }
+        }
+        value = map;
+    } else if (value.metaType().id() == QMetaType::QVariantList) {
+        QVariantList list = value.toList();
+        for (auto &item : list)
+            stripPasswordPlaceholder(item);
+        value = list;
+    }
+}
+
+} // namespace
+
 namespace network {
 enum class NetworkNotifyType {
     WiredConnecting,          // 有线连接中
@@ -114,7 +144,7 @@ NetManagerThreadPrivate::~NetManagerThreadPrivate()
 {
     // 先断开所有信号，防止析构期间再有新任务（如singleShot）入队
     disconnect();
-
+    m_pendingSecrets.clear();
     // 断开 doInit() 中注册的 D-Bus 系统总线连接
     // 必须在 m_thread->quit() 之前执行，否则 QDBusConnectionManager 线程
     // 在全局清理时会访问已释放的工作线程对象，导致 use-after-free 崩溃
@@ -413,6 +443,136 @@ void NetManagerThreadPrivate::getConnectInfo(const QString &id, NetType::NetItem
 void NetManagerThreadPrivate::setConnectInfo(const QString &id, NetType::NetItemType type, const QVariantMap &param)
 {
     QMetaObject::invokeMethod(this, "doSetConnectInfo", Qt::QueuedConnection, Q_ARG(QString, id), Q_ARG(NetType::NetItemType, type), Q_ARG(QVariantMap, param));
+}
+
+void NetManagerThreadPrivate::requestSecrets(const QString &id, NetType::NetItemType type, const QVariantMap &param)
+{
+    QMetaObject::invokeMethod(this, "doRequestSecrets", Qt::QueuedConnection, Q_ARG(QString, id), Q_ARG(NetType::NetItemType, type), Q_ARG(QVariantMap, param));
+}
+
+void NetManagerThreadPrivate::cancelRequestSecrets(const QString &id, const QVariantMap &param)
+{
+    Q_UNUSED(id)
+    QMetaObject::invokeMethod(this, "doCancelRequestSecrets", Qt::QueuedConnection, Q_ARG(QString, id), Q_ARG(QVariantMap, param));
+}
+
+void NetManagerThreadPrivate::doCancelRequestSecrets(const QString &id, const QVariantMap &param)
+{
+    QStringList requestIds;
+    if (param.contains("requestId")) {
+        requestIds << param.value("requestId").toString();
+    } else {
+        for (auto it = m_pendingSecrets.cbegin(); it != m_pendingSecrets.cend(); ++it) {
+            const QVariantMap meta = it.value()->property("meta").toMap();
+            if (id.isEmpty() || meta.value("id").toString() == id)
+                requestIds << it.key();
+        }
+    }
+
+    for (const QString &requestId : requestIds) {
+        QDBusPendingCallWatcher *watcher = m_pendingSecrets.take(requestId);
+        if (!watcher)
+            continue;
+        watcher->disconnect();
+        watcher->deleteLater();
+    }
+}
+
+void NetManagerThreadPrivate::doRequestSecrets(const QString &id, NetType::NetItemType type, const QVariantMap &param)
+{
+    Q_UNUSED(type)
+    const QString uuid = param.value("uuid").toString();
+    const QString settingName = param.value("setting").toString();
+    const QStringList keys = param.value("keys").toStringList();
+    const QString requestId = param.value("requestId").toString();
+
+    QVariantMap result;
+    result.insert("uuid", uuid);
+    result.insert("setting", settingName);
+    result.insert("requestId", requestId);
+    result.insert("success", false);
+
+    NetworkManager::Connection::Ptr connection;
+    if (!uuid.isEmpty())
+        connection = findConnectionByUuid(uuid);
+    if (connection.isNull() && id.startsWith("/"))
+        connection = findConnection(id);
+    if (connection.isNull()) {
+        qCWarning(DNC) << "RequestSecrets: connection not found, uuid:" << uuid << ", id:" << id;
+        Q_EMIT request(NetManager::SecretsFetched, id, result);
+        return;
+    }
+    if (settingName.isEmpty()) {
+        qCWarning(DNC) << "RequestSecrets: empty setting name";
+        Q_EMIT request(NetManager::SecretsFetched, id, result);
+        return;
+    }
+
+    // 异步调用，避免鉴权弹窗期间同步等待阻塞整个工作线程
+    QDBusPendingReply<NMVariantMapMap> reply = connection->secrets(settingName);
+    QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(reply, this);
+    QVariantMap meta;
+    meta.insert("id", id);
+    meta.insert("uuid", uuid);
+    meta.insert("setting", settingName);
+    meta.insert("keys", keys);
+    meta.insert("requestId", requestId);
+    watcher->setProperty("meta", meta);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, &NetManagerThreadPrivate::onSecretsFetched);
+    if (!requestId.isEmpty()) {
+        if (QDBusPendingCallWatcher *old = m_pendingSecrets.take(requestId)) {
+            old->disconnect();
+            old->deleteLater();
+        }
+        m_pendingSecrets.insert(requestId, watcher);
+    }
+}
+
+void NetManagerThreadPrivate::onSecretsFetched(QDBusPendingCallWatcher *watcher)
+{
+    const QVariantMap meta = watcher->property("meta").toMap();
+    const QString id = meta.value("id").toString();
+    const QString uuid = meta.value("uuid").toString();
+    const QString settingName = meta.value("setting").toString();
+    const QStringList keys = meta.value("keys").toStringList();
+    const QString requestId = meta.value("requestId").toString();
+
+    if (!requestId.isEmpty() && m_pendingSecrets.value(requestId) == watcher)
+        m_pendingSecrets.remove(requestId);
+
+    QVariantMap result;
+    result.insert("uuid", uuid);
+    result.insert("setting", settingName);
+    result.insert("requestId", requestId);
+    result.insert("success", false);
+
+    if (watcher->isError() || !watcher->isValid()) {
+        qCWarning(DNC) << "RequestSecrets: get secrets failed:" << watcher->error().message();
+        watcher->deleteLater();
+        Q_EMIT request(NetManager::SecretsFetched, id, result);
+        return;
+    }
+
+    const QDBusPendingReply<NMVariantMapMap> reply = *watcher;
+    const NMVariantMapMap secretsMapMap = reply.value();
+    QVariantMap secrets;
+    const QVariantMap settingSecrets = secretsMapMap.value(settingName);
+    if (settingName == QLatin1String("vpn") && settingSecrets.contains(QLatin1String("secrets"))) {
+        const NMStringMap vpnSecrets = qdbus_cast<NMStringMap>(settingSecrets.value(QLatin1String("secrets")));
+        for (auto it = vpnSecrets.cbegin(); it != vpnSecrets.cend(); ++it) {
+            if (keys.isEmpty() || keys.contains(it.key()))
+                secrets.insert(it.key(), it.value());
+        }
+    } else {
+        for (auto it = settingSecrets.cbegin(); it != settingSecrets.cend(); ++it) {
+            if (keys.isEmpty() || keys.contains(it.key()))
+                secrets.insert(it.key(), it.value());
+        }
+    }
+    result.insert("secrets", secrets);
+    result.insert("success", true);
+    watcher->deleteLater();
+    Q_EMIT request(NetManager::SecretsFetched, id, result);
 }
 
 void NetManagerThreadPrivate::deleteConnect(const QString &uuid)
@@ -1007,8 +1167,7 @@ void NetManagerThreadPrivate::doConnectOrInfo(const QString &id, NetType::NetIte
                 continue;
             settings = con->settings();
 
-            WirelessSecuritySetting::Ptr const sSetting = settings->setting(Setting::SettingType::WirelessSecurity).staticCast<WirelessSecuritySetting>();
-            sSetting->secretsFromMap(con->secrets(sSetting->name()).value().value(sSetting->name()));
+            // 不预取密码，连接时由 NM 通过 secret agent 获取
             QDBusPendingReply<QDBusObjectPath> reply = NetworkManager::activateConnection(con->path(), devPath, ap->path());
             if (reply.isError()) {
                 qCWarning(DNC) << "activateConnection fiald:" << reply.error().message();
@@ -1069,7 +1228,7 @@ void NetManagerThreadPrivate::doConnectOrInfo(const QString &id, NetType::NetIte
         NetworkManager::Connection::Ptr conn = findConnection(id);
         if (conn) {
             if (conn->settings()->connectionType() == NetworkManager::ConnectionSettings::ConnectionType::Vpn) {
-                QSharedPointer<VPNParametersChecker> checker(VPNParametersChecker::createVpnChecker(conn.data()));
+                QSharedPointer<VPNParametersChecker> checker(VPNParametersChecker::createVpnChecker(conn));
                 if (!checker->isValid()) {
                     QVariantMap p = param;
                     p.insert("check", true);
@@ -1151,7 +1310,7 @@ void NetManagerThreadPrivate::doGetConnectInfo(const QString &id, NetType::NetIt
                         Setting::SettingType sType = Setting::SettingType::Security8021x;
                         QSharedPointer<Security8021xSetting> sSetting = connectionSettings->setting(sType).staticCast<Security8021xSetting>();
                         // if (!sSetting->eapMethods().isEmpty()) {
-                        sSetting->secretsFromMap(connection->secrets(sSetting->name()).value().value(sSetting->name()));
+                        // 不预取 802.1x 密码（按需获取）
                         // }
 
                         QVariantMap retParam;
@@ -1257,11 +1416,10 @@ void NetManagerThreadPrivate::doGetConnectInfo(const QString &id, NetType::NetIt
             case WirelessSecuritySetting::WpaNone:
                 break;
             case WirelessSecuritySetting::WpaEap: {
-                Security8021xSetting::Ptr const xSetting = settings->setting(Setting::SettingType::Security8021x).staticCast<Security8021xSetting>();
-                xSetting->secretsFromMap(con->secrets(xSetting->name()).value().value(xSetting->name()));
+                // 不预取密码（按需获取）
             } break;
             default:
-                sSetting->secretsFromMap(con->secrets(sSetting->name()).value().value(sSetting->name()));
+                // 不预取密码（按需获取）
                 break;
             }
             ///////////
@@ -1490,7 +1648,7 @@ void NetManagerThreadPrivate::doGetConnectInfo(const QString &id, NetType::NetIt
         case ConnectionSettings::Pppoe: {
             deviceKey = "802-3-ethernet";
             PppoeSetting::Ptr const pSetting = settings->setting(Setting::SettingType::Pppoe).staticCast<PppoeSetting>();
-            pSetting->secretsFromMap(conn->secrets(pSetting->name()).value().value(pSetting->name()));
+            // 不预取 PPPoE 密码（按需获取）
             for (NetworkDeviceBase *device : NetworkController::instance()->devices()) {
                 if (device->deviceType() == DeviceType::Wired) {
                     QString mac = device->realHwAdr();
@@ -1504,7 +1662,7 @@ void NetManagerThreadPrivate::doGetConnectInfo(const QString &id, NetType::NetIt
         } break;
         case ConnectionSettings::Vpn: {
             VpnSetting::Ptr const vpnSetting = settings->setting(Setting::SettingType::Vpn).staticCast<VpnSetting>();
-            vpnSetting->secretsFromMap(conn->secrets(vpnSetting->name()).value().value(vpnSetting->name()));
+            // 不预取 VPN 密码（按需获取）
         } break;
         case ConnectionSettings::Wired:
             deviceKey = "802-3-ethernet";
@@ -1599,7 +1757,9 @@ void NetManagerThreadPrivate::doSetConnectInfo(const QString &id, NetType::NetIt
     NMVariantMapMap map;
     for (auto it = param.cbegin(); it != param.cend(); it++) {
         if (it.value().canConvert(QMetaType(QMetaType::QVariantMap))) {
-            map.insert(it.key(), it.value().toMap());
+            QVariant value = it.value();
+            stripPasswordPlaceholder(value);
+            map.insert(it.key(), value.toMap());
         }
     }
     NetworkManager::ConnectionSettings::Ptr settings = NetworkManager::ConnectionSettings::Ptr(new ConnectionSettings(map));
@@ -2938,50 +3098,8 @@ bool NetManagerThreadPrivate::needSetPassword(AccessPoints *accessPoint) const
     if (keyMgmt == NetworkManager::WirelessSecuritySetting::KeyMgmt::WpaNone || keyMgmt == NetworkManager::WirelessSecuritySetting::KeyMgmt::Unknown)
         return true;
 
-    NetworkManager::Setting::SettingType sType = NetworkManager::Setting::SettingType::WirelessSecurity;
-    if (keyMgmt == NetworkManager::WirelessSecuritySetting::KeyMgmt::WpaEap || keyMgmt == NetworkManager::WirelessSecuritySetting::KeyMgmt::WpaEapSuiteB192)
-        sType = NetworkManager::Setting::SettingType::Security8021x;
-
-    NetworkManager::Setting::Ptr wsSetting = settings->setting(sType);
-    if (wsSetting.isNull())
-        return false;
-
-    QDBusPendingReply<NMVariantMapMap> reply = connection->secrets(wsSetting->name());
-
-    reply.waitForFinished();
-    if (reply.isError() || !reply.isValid())
-        return true;
-
-    NMVariantMapMap sSecretsMapMap = reply.value();
-    QSharedPointer<NetworkManager::WirelessSecuritySetting> setting = settings->setting(sType).dynamicCast<NetworkManager::WirelessSecuritySetting>();
-    if (setting) {
-        setting->secretsFromMap(sSecretsMapMap.value(setting->name()));
-    } else {
-        qCWarning(DNC) << "get WirelessSecuritySetting failed";
-    }
-
-    if (securitySetting.isNull())
-        return true;
-
-    QString psk;
-    switch (keyMgmt) {
-    case NetworkManager::WirelessSecuritySetting::KeyMgmt::Wep:
-        psk = securitySetting->wepKey0();
-        break;
-    case NetworkManager::WirelessSecuritySetting::KeyMgmt::WpaEap: {
-        NetworkManager::Security8021xSetting::Ptr security8021xSetting = settings->setting(NetworkManager::Setting::SettingType::Security8021x).dynamicCast<NetworkManager::Security8021xSetting>();
-        if (!security8021xSetting.isNull())
-            psk = security8021xSetting->password();
-        break;
-    }
-    case NetworkManager::WirelessSecuritySetting::KeyMgmt::WpaPsk:
-    default:
-        psk = securitySetting->psk();
-        break;
-    }
-
-    // 如果该密码存在，则无需调用设置密码信息
-    return psk.isEmpty();
+    // 不获取密码，连接时由 NM 请求获取密码（按需获取）
+    return false;
 }
 
 void NetManagerThreadPrivate::handleAccessPointSecure(AccessPoints *accessPoint)

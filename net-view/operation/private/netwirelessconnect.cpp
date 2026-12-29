@@ -425,8 +425,24 @@ void NetWirelessConnect::activateConnection()
         options.insert("flags", MANUAL);
         auto reply = NetworkManager::addAndActivateConnection2Compat(m_connectionSettings->toMap(), m_device->path(), accessPointPath, options);
         reply.waitForFinished();
-        if (reply.isError())
+        if (reply.isError()) {
             qCWarning(DNC) << "Failed to add and activate connection:" << reply.error().message();
+            return;
+        }
+        // 以内存方式新建的连接激活时，NM 在设备 ACTIVATED 时会清空连接本体的 secrets，
+        // 请求体携带的密码不会写入 secrets 缓存，后续 save() 落盘的配置将不含密码。
+        // 激活请求受理后，立即用携带密码的完整配置调用 update() 持久化。
+        const QString newConnPath = reply.argumentAt(0).value<QDBusObjectPath>().path();
+        if (!newConnPath.isEmpty()) {
+            NetworkManager::Connection newConn(newConnPath);
+            QDBusPendingReply<> updateReply = newConn.update(m_connectionSettings->toMap());
+            updateReply.waitForFinished();
+            if (updateReply.isError()) {
+                qCWarning(DNC) << "Failed to persist the new connection:" << updateReply.error().message();
+            } else {
+                qCInfo(DNC) << "Persisted the new connection to disk, uuid:" << m_connectionSettings->uuid();
+            }
+        }
         return;
     }
     // 隐藏网络或设置过密码的需要update

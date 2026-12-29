@@ -203,3 +203,16 @@ function strToByteArray(data) {
     }
     return undefined
 }
+
+// 鉴权期间锁定/解锁窗口内容（同一时刻只有一个持锁者）
+function lockWindow(window) {
+    if (window && window.contentItem) {
+        window.contentItem.enabled = false
+    }
+}
+
+function unlockWindow(window) {
+    if (window && window.contentItem) {
+        window.contentItem.enabled = true
+    }
+}

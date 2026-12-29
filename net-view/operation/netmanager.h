@@ -65,7 +65,10 @@ public:
         ImportError,       // 导入出错
         ExportConnect,     // 导出配置
         ShowPage,          // 查找配置 任务栏打开网络配置界面
-        OpenUrl            // 打开指定网页
+        OpenUrl,           // 打开指定网页
+        RequestSecrets,        // 请求连接密码（按需获取）
+        CancelRequestSecrets,  // 取消未完成的密码获取请求
+        SecretsFetched         // 密码获取结果返回
     };
     Q_ENUM(CmdType)
 
@@ -84,7 +87,8 @@ public:
     Q_INVOKABLE QString wpaEapAuthen() const;     // 企业网EAP认证方式
     Q_INVOKABLE QString wpaEapAuthmethod() const; // 企业网内部认证方式
     Q_INVOKABLE bool enablePasswordFlag() const;    // 是否启用密码选项下拉框
-    Q_INVOKABLE bool showPasswordRevealButton() const; // 是否显示密码明文查看按钮
+    bool showPasswordRevealButton() const; // 是否显示密码明文查看按钮
+    Q_PROPERTY(bool showPasswordRevealButton READ showPasswordRevealButton NOTIFY showPasswordRevealButtonChanged)
     Q_INVOKABLE bool showWepOptions() const;        // 是否显示WEP安全选项
     Q_INVOKABLE int maxDnsCount() const;            // DNS 输入框的最大数量
 
@@ -104,6 +108,7 @@ Q_SIGNALS:
     void toControlCenter();
     void netCheckAvailableChanged(const bool &netCheckAvailable);
     void primaryConnectionTypeChanged(ConnectionType type);
+    void showPasswordRevealButtonChanged();
     void vpnStatusChanged();
 
 private:

@@ -7,14 +7,17 @@
 
 #include "constants.h"
 
+#include <QDBusContext>
 #include <QObject>
+#include <QStringList>
 
 namespace network {
 namespace systemservice {
 
 class SystemContainer;
+class AllowCallerRegistry;
 
-class SystemService : public QObject
+class SystemService : public QObject, public QDBusContext
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.deepin.service.SystemNetwork")
@@ -36,6 +39,7 @@ class SystemService : public QObject
 
 public:
     explicit SystemService(SystemContainer *network, QObject *parent = nullptr);
+    ~SystemService() override;
 
 signals:
     void IpConflictChanged(const QString &devicePath, const QString &ip, bool conflicted);
@@ -50,11 +54,16 @@ public slots:
     bool IpConflicted(const QString &devicePath);
     void CheckConnectivity();
     void UpdateLanguage(const QString &locale);
+    bool hasSecret(const QString &connectionPath, const QString &settingName, const QString &secretName);
+    bool SetAllowCaller(const QString &uniqueName);
+    QStringList GetAllowCallers();
 
 private:
+    static constexpr const char *SystemNetworkScope = "org.deepin.service.SystemNetwork:/org/deepin/service/SystemNetwork";
     SystemContainer *m_network;
-};
+    AllowCallerRegistry *m_allowCallers;
 
+};
 }
 }
 

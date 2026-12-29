@@ -78,6 +78,7 @@ install(FILES "misc/configs/network/org.deepin.dde.control-center.modulepaths.js
 
 # security loader permission interfaces config
 install(FILES "misc/permission-interfaces/org.deepin.dcc-network.json"
+    "misc/permission-interfaces/org.deepin.system-network.json"
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/dde-control-center/permission-interfaces)
 
 dcc_handle_plugin_translation(NAME ${DccNetwork_Name} )

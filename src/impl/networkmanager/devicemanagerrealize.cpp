@@ -1049,13 +1049,11 @@ void WirelessDeviceManagerRealize::onStateChanged(NetworkManager::ActiveConnecti
     conn->settings()->setTimestamp(QDateTime::currentDateTime());
     if (state == NetworkManager::ActiveConnection::Activated && conn->isUnsaved()) {
         if (SessionStateTracker::instance()->isSessionActive()) {
-            const NetworkManager::Setting::SettingType settingTypes[] = { NetworkManager::Setting::Security8021x, NetworkManager::Setting::WirelessSecurity };
-            for (auto type : settingTypes) {
-                NetworkManager::Setting::Ptr setting = conn->settings()->setting(type);
-                if (setting)
-                    conn->secrets(setting->name());
+            if (dde::network::isConnectionSavedToDisk(conn)) {
+                conn->save();
+            } else {
+                qCWarning(DNC) << "skip save for the in-memory connection on activated:" << conn->path();
             }
-            conn->save();
         }
         connect(conn.data(), &NetworkManager::Connection::unsavedChanged, this, &WirelessDeviceManagerRealize::activeConnectionChanged, Qt::UniqueConnection);
     }
