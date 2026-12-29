@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2025 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2025 - 2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "networkproxychains.h"
@@ -103,7 +103,6 @@ void NetworkProxyChains::init()
             m_ip = rootObj.value("IP").toString();
             m_port = rootObj.value("Port").toInt();
             m_user = rootObj.value("User").toString();
-            m_password = rootObj.value("Password").toString();
         }
     }
     bool changed = fixConfig();
@@ -192,7 +191,6 @@ QString NetworkProxyChains::saveConfig() const
     cfg.insert("IP", m_ip);
     cfg.insert("Port", (int)m_port);
     cfg.insert("User", m_user);
-    cfg.insert("Password", m_password);
     QByteArray cfgJSON = QJsonDocument(cfg).toJson(QJsonDocument::Compact);
     QFile jsonFile(m_jsonFile);
     if (jsonFile.open(QFile::WriteOnly)) {
@@ -226,10 +224,6 @@ localnet 127.0.0.0/255.0.0.0
     proxy.append(m_type);
     proxy.append(m_ip);
     proxy.append(QString::number(m_port));
-    if (!m_user.isEmpty() && !m_password.isEmpty()) {
-        proxy.append(m_user);
-        proxy.append(m_password);
-    }
     QString data = head + proxy.join('\t') + '\n';
     QFile file(m_confFile);
     if (file.open(QFile::WriteOnly)) {
