@@ -57,6 +57,7 @@ signals:
     void showUnAuthorizeSwitchChanged(bool);
     void showBrowserLinkChanged(bool);
     void browserUrlChanged(const QString &);
+    void showPasswordRevealButtonChanged(bool);
 
 private:
     explicit ConfigSetting(QObject *parent = nullptr);

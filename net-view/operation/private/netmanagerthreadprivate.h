@@ -12,8 +12,10 @@
 
 #include <QMap>
 #include <QObject>
+#include <QHash>
 
 class QTimer;
+class QDBusPendingCallWatcher;
 
 namespace NetworkManager {
 class WiredDevice;
@@ -137,6 +139,8 @@ public Q_SLOTS:
     void connectOrInfo(const QString &id, NetType::NetItemType type, const QVariantMap &param);
     void getConnectInfo(const QString &id, NetType::NetItemType type, const QVariantMap &param);
     void setConnectInfo(const QString &id, NetType::NetItemType type, const QVariantMap &param);
+    void requestSecrets(const QString &id, NetType::NetItemType type, const QVariantMap &param);
+    void cancelRequestSecrets(const QString &id, const QVariantMap &param);
     void deleteConnect(const QString &uuid);
     void importConnect(const QString &id, const QString &file);
     void exportConnect(const QString &id, const QString &file);
@@ -165,6 +169,9 @@ protected Q_SLOTS:
     void doConnectOrInfo(const QString &id, NetType::NetItemType type, const QVariantMap &param);
     void doGetConnectInfo(const QString &id, NetType::NetItemType type, const QVariantMap &param);
     void doSetConnectInfo(const QString &id, NetType::NetItemType type, const QVariantMap &param);
+    void doRequestSecrets(const QString &id, NetType::NetItemType type, const QVariantMap &param);
+    void doCancelRequestSecrets(const QString &id, const QVariantMap &param);
+    void onSecretsFetched(QDBusPendingCallWatcher *watcher);
     void doDeleteConnect(const QString &uuid);
     void changeVpnId();
     void doImportConnect(const QString &id, const QString &file);
@@ -176,6 +183,7 @@ protected Q_SLOTS:
     void doShowPage(const QString &cmd);
 
     void sendRequest(NetManager::CmdType cmd, const QString &id, const QVariantMap &param = QVariantMap());
+    // 通过 request(SecretsFetched) 回传，无需单独辅助函数
 
     // 获取数据
     // Device
@@ -310,6 +318,8 @@ private:
     QTimer *m_vpnStateUpdateTimer;
     QString m_newVPNuuid;
     bool m_supportWireless;
+    // requestId -> 正在等待的 GetSecrets 调用
+    QHash<QString, QDBusPendingCallWatcher *> m_pendingSecrets;
 };
 
 } // namespace network

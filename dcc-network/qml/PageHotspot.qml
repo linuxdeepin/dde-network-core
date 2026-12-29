@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2024 - 2026 UnionTech Software Technology Co., Ltd.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick 2.15
+import QtQuick.Window 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 import Qt.labs.platform 1.1
@@ -12,6 +13,7 @@ import org.deepin.dtk.style 1.0 as DS
 
 import org.deepin.dcc 1.0
 import org.deepin.dcc.network 1.0
+import "NetUtils.js" as NetUtils
 
 DccObject {
     id: root
@@ -27,11 +29,116 @@ DccObject {
         Enabled
     }
     property int hotspotStatus: (netItem && netItem.isEnabled) ? PageHotspot.Status.Enabled : PageHotspot.Status.Disabled
+    // 热点密码按需获取状态
+    property string secretState: "NoSecret"
+    property string secretText: ""
+    property string secretRequestId: ""
+    property bool secretFetching: false
+    property bool windowLocked: false
+    property bool hotspotEcho: false
+    readonly property string hotspotUuid: config && config.connection ? config.connection.uuid : ""
+    readonly property string hotspotItemId: netItem ? netItem.id : ""
+    function hotspotHasSavedPassword() {
+        if (hotspotUuid === "" || hotspotUuid === "{00000000-0000-0000-0000-000000000000}")
+            return false
+        let flags = config && config["802-11-wireless-security"] ? config["802-11-wireless-security"]["psk-flags"] : undefined
+        if (flags === NetType.SecretFlagNotSaved)
+            return false
+        return true
+    }
+    function lockWindow() {
+        NetUtils.lockWindow(DccApp.mainWindow())
+    }
+    function unlockWindow() {
+        NetUtils.unlockWindow(DccApp.mainWindow())
+    }
+    function cancelHotspotSecret() {
+        if (windowLocked) {
+            windowLocked = false
+            unlockWindow()
+        }
+        if (!secretFetching)
+            return
+        secretFetching = false
+        dccData.exec(NetManager.CancelRequestSecrets, hotspotItemId, {
+                         "requestId": secretRequestId
+                     })
+        secretRequestId = ""
+    }
+    function resetHotspotSecret() {
+        cancelHotspotSecret()
+        hotspotEcho = false
+        if (hotspotHasSavedPassword()) {
+            secretState = "HasSecretNotFetched"
+            secretText = ""
+        } else {
+            secretState = "NoSecret"
+            secretText = ""
+        }
+    }
+    function requestHotspotSecret(force) {
+        if (secretFetching)
+            return
+        if (!hotspotHasSavedPassword())
+            return
+        if (!force && (secretState === "SecretFetched" || secretState === "SecretModified"))
+            return
+        if (hotspotUuid === "" || hotspotItemId === "")
+            return
+        secretFetching = true
+        if (!windowLocked) {
+            windowLocked = true
+            lockWindow()
+        }
+        secretRequestId = "req-" + Date.now() + "-" + Math.floor(Math.random() * 1000000)
+        dccData.exec(NetManager.RequestSecrets, hotspotItemId, {
+                         "uuid": hotspotUuid,
+                         "setting": "802-11-wireless-security",
+                         "keys": ["psk"],
+                         "requestId": secretRequestId
+                     })
+    }
+    Connections {
+        target: DccApp
+        function onActiveObjectChanged() {
+            cancelHotspotSecret()
+        }
+    }
+    Connections {
+        target: dccData
+        function onRequest(cmd, id, param) {
+            if (cmd !== NetManager.SecretsFetched || !root.secretFetching)
+                return
+            if (param.requestId !== root.secretRequestId)
+                return
+            root.secretFetching = false
+            if (root.windowLocked) {
+                root.windowLocked = false
+                unlockWindow()
+            }
+            if (param.success) {
+                var secrets = param.secrets || {}
+                var value = secrets.hasOwnProperty("psk") ? String(secrets.psk) : ""
+                // 只更新只读展示区的显示状态，不改写 root.config
+                root.secretState = "SecretFetched"
+                root.secretText = value
+                root.hotspotEcho = true
+            } else {
+                root.hotspotEcho = false
+            }
+        }
+    }
+    Component.onDestruction: cancelHotspotSecret()
+    onVisibleChanged: {
+        if (!visible)
+            cancelHotspotSecret()
+    }
 
     function setNetItem(item) {
         if (netItem !== item) {
             netItem = item
             config = netItem.config
+            resetHotspotSecret()
             updateDevModel()
         }
     }
@@ -130,6 +237,7 @@ DccObject {
         target: netItem
         function onConfigChanged(config) {
             root.config = config
+            root.resetHotspotSecret()
             updateDevModel()
         }
         function onIsEnabledChanged() {
@@ -233,9 +341,27 @@ DccObject {
                         radius: 6
                         color: parent.pressed ? D.ColorSelector.pressedColor : (parent.hovered ? D.ColorSelector.hoveredColor : "transparent")
                     }
-                    onClicked: editDialog.createObject(this, {
-                                                           "config": root.config
-                                                       }).show()
+                    onClicked: {
+                        let cfg = Object.assign({}, root.config)
+                        if (cfg["802-11-wireless"])
+                            cfg["802-11-wireless"] = Object.assign({}, cfg["802-11-wireless"])
+                        if (cfg["connection"])
+                            cfg["connection"] = Object.assign({}, cfg["connection"])
+                        if (cfg["802-11-wireless-security"])
+                            cfg["802-11-wireless-security"] = Object.assign({}, cfg["802-11-wireless-security"])
+                        let revealed = root.secretState === "SecretFetched" || root.secretState === "SecretModified"
+                        if (revealed && root.secretText.length > 0) {
+                            if (!cfg.hasOwnProperty("802-11-wireless-security"))
+                                cfg["802-11-wireless-security"] = {}
+                            cfg["802-11-wireless-security"].psk = root.secretText
+                        }
+                        editDialog.createObject(this, {
+                                                   "config": cfg,
+                                                   "pwdState": revealed ? root.secretState
+                                                                         : (root.hotspotHasSavedPassword() ? "HasSecretNotFetched" : "NoSecret"),
+                                                   "pwdText": revealed ? root.secretText : ""
+                                               }).show()
+                    }
                 }
             }
             Component {
@@ -246,6 +372,11 @@ DccObject {
                     property string keyMgmt: editDlg.config.hasOwnProperty("802-11-wireless-security") ? editDlg.config["802-11-wireless-security"]["key-mgmt"] : ""
                     property bool ssidAlert: false
                     property bool passwordAlert: false
+                    // 弹窗本地密码状态（保存前不影响页面只读展示）
+                    property string pwdState: "NoSecret"
+                    property string pwdText: ""
+                    property int pwdResetToken: 0
+                    property bool pwdFetching: false
 
                     modality: Qt.ApplicationModal
                     width: 380
@@ -291,6 +422,7 @@ DccObject {
                                 }
                                 NetItemEditor {
                                     objectName: "Security"
+                                    enabled: !editDlg.pwdFetching
                                     Accessible.role: Accessible.Button
                                     text: qsTr("Security")
                                     corners: getCornersForBackground(1, colLayout.children.length)
@@ -324,29 +456,37 @@ DccObject {
                                 }
                                 NetItemEditor {
                                     objectName: "Password_2"
+                                    enabled: !editDlg.pwdFetching
                                     Accessible.role: Accessible.Button
                                     text: qsTr("Password")
                                     corners: getCornersForBackground(2, colLayout.children.length)
                                     visible: keyMgmt.length !== 0
-                                    content: D.PasswordEdit {
+                                    content: NetPasswordEdit {
+                                        id: hotspotPwdEdit
                                         Accessible.id: "PageHotspot_PasswordEdit"
-                                        showAlert: passwordAlert
+                                        dataItem: root
+                                        connectionUuid: root.hotspotUuid
+                                        itemId: root.hotspotItemId
+                                        settingName: "802-11-wireless-security"
+                                        secretKey: "psk"
+                                        initialHasSaved: root.hotspotHasSavedPassword()
+                                        initialText: editDlg.pwdText
+                                        resetToken: editDlg.pwdResetToken
+                                        showAlert: editDlg.passwordAlert
                                         alertDuration: 2000
-                                        echoButtonVisible: dccData.manager.showPasswordRevealButton()
-                                        placeholderText: qsTr("Required")
-                                        text: editDlg.config.hasOwnProperty("802-11-wireless-security") ? editDlg.config["802-11-wireless-security"].psk : ""
-                                        onTextChanged: {
-                                            passwordAlert = false
-                                            if (!editDlg.config.hasOwnProperty("802-11-wireless-security")) {
-                                                editDlg.config["802-11-wireless-security"] = {}
+                                        navigateOnAlert: false
+                                        onFetchingChanged: editDlg.pwdFetching = fetching
+                                        onSecretStateUpdated: function(state, text) {
+                                            editDlg.passwordAlert = false
+                                            editDlg.pwdState = state
+                                            editDlg.pwdText = text
+                                            if (state === "SecretFetched" || state === "SecretModified") {
+                                                if (!editDlg.config.hasOwnProperty("802-11-wireless-security"))
+                                                    editDlg.config["802-11-wireless-security"] = {}
+                                                editDlg.config["802-11-wireless-security"].psk = text
+                                            } else if (editDlg.config.hasOwnProperty("802-11-wireless-security")) {
+                                                delete editDlg.config["802-11-wireless-security"].psk
                                             }
-                                            editDlg.config["802-11-wireless-security"].psk = text
-                                        }
-                                        // 在显示明文时禁用右键菜单
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            acceptedButtons: Qt.RightButton
-                                            enabled: parent.echoMode === TextInput.Password
                                         }
                                     }
                                 }
@@ -411,9 +551,18 @@ DccObject {
                                         ssidAlert = true
                                         return
                                     }
-                                    if (keyMgmt.length !== 0 && (!editDlg.config["802-11-wireless-security"].hasOwnProperty("psk") || editDlg.config["802-11-wireless-security"].psk.length < 8)) {
-                                        passwordAlert = true
-                                        return
+                                    let needPwd = keyMgmt.length !== 0
+                                    if (needPwd) {
+                                        let hasSaved = root.hotspotHasSavedPassword()
+                                        let savedOk = hasSaved && (editDlg.pwdState === "HasSecretNotFetched"
+                                                || editDlg.pwdState === "SecretInputting"
+                                                || editDlg.pwdState === "SecretFetched")
+                                        let editedOk = (editDlg.pwdState === "SecretModified" || editDlg.pwdState === "SecretFetched") && editDlg.pwdText.length >= 8
+                                        let newOk = !hasSaved && editDlg.pwdText.length >= 8
+                                        if (!savedOk && !editedOk && !newOk) {
+                                            editDlg.passwordAlert = true
+                                            return
+                                        }
                                     }
                                     close()
                                     switch (keyMgmt) {
@@ -484,7 +633,9 @@ DccObject {
                 pageType: DccObject.Editor
                 visible: root.config.hasOwnProperty("802-11-wireless-security")
                 page: Rectangle {
-                    property bool isEchoMode: false
+                    enabled: !root.secretFetching
+                    Component.onDestruction: root.cancelHotspotSecret()
+                    property bool isEchoMode: root.hotspotEcho
                     color: "transparent"
                     implicitHeight: layoutView.implicitHeight
                     implicitWidth: layoutView.implicitWidth
@@ -494,7 +645,7 @@ DccObject {
                         TextInput {
                             Accessible.id: "PageHotspot_TextInput"
                             objectName: "80211WirelessSecurity"
-                            text: root.config.hasOwnProperty("802-11-wireless-security") ? root.config["802-11-wireless-security"].psk : ""
+                            text: root.secretState === "SecretFetched" || root.secretState === "SecretModified" ? root.secretText : (root.hotspotHasSavedPassword() ? "ENC:CRYPTO" : "")
                             color: this.palette.text
                             selectedTextColor: this.palette.highlightedText
                             selectionColor: this.palette.highlight
@@ -506,8 +657,15 @@ DccObject {
                             focusPolicy: Qt.NoFocus
                             objectName: "PasswordToggleBtn"
                             Accessible.role: Accessible.Button
-                            visible: dccData.manager.showPasswordRevealButton()
-                            onClicked: isEchoMode = !isEchoMode
+                            visible: dccData.manager.showPasswordRevealButton
+                            enabled: !root.secretFetching
+                            onClicked: {
+                                if (root.secretState === "HasSecretNotFetched") {
+                                    root.requestHotspotSecret(true)
+                                    return
+                                }
+                                root.hotspotEcho = !root.hotspotEcho
+                            }
                             icon.name: isEchoMode ? "entry_password_shown" : "entry_password_hide"
                         }
                     }

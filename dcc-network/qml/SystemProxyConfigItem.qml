@@ -146,7 +146,8 @@ DccObject {
             objectName: "RootConfigPassword"
             Accessible.role: Accessible.EditableText
             dataItem: root
-            text: root.config.password
+            plainMode: true
+            plainText: root.config.password
             onTextUpdated: root.config.password = text
         }
     }

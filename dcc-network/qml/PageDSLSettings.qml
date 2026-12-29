@@ -49,6 +49,8 @@ DccObject {
             parentName: root.parentUrl + "/body"
             weight: 200
             onEditClicked: modified = true
+            connectionUuid: root.config && root.config.connection ? root.config.connection.uuid : ""
+            itemId: root.netItem ? root.netItem.id : ""
         }
         SectionIPv4 {
             name: "SectionIpv4_2"
@@ -82,6 +84,8 @@ DccObject {
     }
     onConfigChanged: {
         sectionGeneric.setConfig(config.connection)
+        sectionPPPOE.connectionUuid = config.connection ? config.connection.uuid : ""
+        sectionPPPOE.itemId = root.netItem ? root.netItem.id : ""
         sectionPPPOE.setConfig(config["pppoe"])
         sectionIPv4.setConfig(config.ipv4)
         // 合并IPv4和IPv6的DNS配置

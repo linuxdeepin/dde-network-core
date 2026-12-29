@@ -26,6 +26,79 @@ DccTitleObject {
     property string currentMppeMethod: "require-mppe"
     property bool ipsecEnabled: false
     property string currentEncryption: "secure"
+    // 按需获取密码：连接标识、密码字段状态（NoSecret/HasSecretNotFetched/SecretFetched/SecretModified）
+    property string connectionUuid: ""
+    property string itemId: ""
+    property var secretStates: ({})
+    property var secretTexts: ({})
+    property var secretResetTokens: ({})
+    property bool secretFetching: false
+
+    function isNewConnection() {
+        return connectionUuid === "" || connectionUuid === "{00000000-0000-0000-0000-000000000000}"
+    }
+    function secretHasSaved(key) {
+        if (isNewConnection())
+            return false
+        let flagsKey = ""
+        switch (key) {
+        case "password":
+            flagsKey = "password-flags"
+            break
+        case "cert-pass":
+            flagsKey = "cert-pass-flags"
+            break
+        case "Xauth password":
+            flagsKey = "Xauth password-flags"
+            break
+        case "IPSec secret":
+            flagsKey = "IPSec secret-flags"
+            break
+        case "http-proxy-password":
+            flagsKey = "http-proxy-password-flags"
+            break
+        default:
+            return false
+        }
+        let flags = root.dataMap.hasOwnProperty(flagsKey) ? Number(root.dataMap[flagsKey]) : NetType.SecretFlagNone
+        return flags !== NetType.SecretFlagAgentOwned && flags !== NetType.SecretFlagNotSaved && flags !== NetType.SecretFlagNotRequired
+    }
+    function secretState(key) {
+        return secretStates[key] || "NoSecret"
+    }
+    function secretText(key) {
+        return secretTexts[key] || ""
+    }
+    function secretResetToken(key) {
+        return secretResetTokens[key] || 0
+    }
+    function updateSecret(key, state, text) {
+        root.secretStates[key] = state
+        if (state === "SecretFetched" || state === "SecretModified") {
+            root.secretTexts[key] = text
+            root.secretMap[key] = text
+        } else {
+            delete root.secretTexts[key]
+            delete root.secretMap[key]
+        }
+        root.secretStates = Object.assign({}, root.secretStates)
+        root.secretTexts = Object.assign({}, root.secretTexts)
+        root.secretMap = Object.assign({}, root.secretMap)
+    }
+    function resetSecretStates() {
+        let states = {}
+        let texts = {}
+        let tokens = {}
+        const keys = ["password", "cert-pass", "Xauth password", "IPSec secret", "http-proxy-password"]
+        for (const key of keys) {
+            let hasSaved = secretHasSaved(key)
+            states[key] = hasSaved ? "HasSecretNotFetched" : "NoSecret"
+            tokens[key] = (secretResetTokens[key] || 0) + 1
+        }
+        root.secretStates = states
+        root.secretTexts = texts
+        root.secretResetTokens = tokens
+    }
 
     function setConfig(c) {
         errorKey = ""
@@ -73,6 +146,7 @@ DccTitleObject {
             break
         }
         dataMapChanged()
+        resetSecretStates()
     }
     function getConfig() {
         if (mppe) {
@@ -232,7 +306,10 @@ DccTitleObject {
         }
         let tmpSecretMap = {}
         for (key of secretKeys) {
-            if (root.secretMap.hasOwnProperty(key)) {
+            let state = secretState(key)
+            if ((state === "SecretFetched" || state === "SecretModified") && secretTexts.hasOwnProperty(key)) {
+                tmpSecretMap[key] = secretTexts[key]
+            } else if (root.secretMap.hasOwnProperty(key) && root.secretMap[key] !== "ENC:CRYPTO" && state !== "HasSecretNotFetched" && state !== "SecretInputting") {
                 tmpSecretMap[key] = root.secretMap[key]
             }
         }
@@ -240,6 +317,10 @@ DccTitleObject {
         root.config.data = dccData.toStringMap(tmpDataMap)
         root.config.secrets = dccData.toStringMap(tmpSecretMap)
         return root.config
+    }
+    function secretNeedsCheck(key) {
+        let state = secretState(key)
+        return state !== "HasSecretNotFetched" && state !== "SecretInputting"
     }
     function checkInput() {
         errorKey = ""
@@ -254,18 +335,18 @@ DccTitleObject {
             }
             checkKeys = [[root.dataMap, "gateway"], [root.dataMap, "user"]]
             console.log("password-flags", root.dataMap["password-flags"])
-            if (!root.dataMap.hasOwnProperty("password-flags") || root.dataMap["password-flags"] === "0") {
+            if ((!root.dataMap.hasOwnProperty("password-flags") || root.dataMap["password-flags"] === "0") && secretNeedsCheck("password")) {
                 checkKeys.push([root.secretMap, "password"])
             }
             console.log("length", checkKeys.length)
             break
         case NetUtils.VpnTypeEnum["vpnc"]:
             checkKeys = [[root.dataMap, "IPSec gateway"], [root.dataMap, "Xauth username"]]
-            if (!root.dataMap.hasOwnProperty("Xauth password-flags") || root.dataMap["Xauth password-flags"] === "0") {
+            if ((!root.dataMap.hasOwnProperty("Xauth password-flags") || root.dataMap["Xauth password-flags"] === "0") && secretNeedsCheck("Xauth password")) {
                 checkKeys.push([root.secretMap, "Xauth password"])
             }
             checkKeys.push([root.dataMap, "IPSec ID"])
-            if (!root.dataMap.hasOwnProperty("IPSec secret-flags") || root.dataMap["IPSec secret-flags"] === "0") {
+            if ((!root.dataMap.hasOwnProperty("IPSec secret-flags") || root.dataMap["IPSec secret-flags"] === "0") && secretNeedsCheck("IPSec secret")) {
                 checkKeys.push([root.secretMap, "IPSec secret"])
             }
             if (root.dataMap["IKE Authmode"] === "hybrid") {
@@ -286,14 +367,14 @@ DccTitleObject {
             case "tls":
                 checkKeys.push([root.dataMap, "ca"])
                 checkKeys = checkKeys.concat(openvpnTlsKeys)
-                if (root.dataMap["cert-pass-flags"] === "0") {
+                if (root.dataMap["cert-pass-flags"] === "0" && secretNeedsCheck("cert-pass")) {
                     checkKeys.push([root.secretMap, "cert-pass"])
                 }
                 break
             case "password":
                 checkKeys.push([root.dataMap, "ca"])
                 checkKeys = checkKeys.concat(openvpnPwdKeys)
-                if (root.dataMap["password-flags"] === "0") {
+                if (root.dataMap["password-flags"] === "0" && secretNeedsCheck("password")) {
                     checkKeys.push([root.secretMap, "password"])
                 }
                 break
@@ -301,10 +382,10 @@ DccTitleObject {
                 checkKeys.push([root.dataMap, "ca"])
                 checkKeys = checkKeys.concat(openvpnPwdKeys)
                 checkKeys = checkKeys.concat(openvpnTlsKeys)
-                if (root.dataMap["password-flags"] === "0") {
+                if (root.dataMap["password-flags"] === "0" && secretNeedsCheck("password")) {
                     checkKeys.push([root.secretMap, "password"])
                 }
-                if (root.dataMap["cert-pass-flags"] === "0") {
+                if (root.dataMap["cert-pass-flags"] === "0" && secretNeedsCheck("cert-pass")) {
                     checkKeys.push([root.secretMap, "cert-pass"])
                 }
                 break
@@ -314,8 +395,11 @@ DccTitleObject {
             }
             switch (root.dataMap["proxy-type"]) {
             case "http":
-                checkKeys = checkKeys.concat([[root.dataMap, "proxy-server"], [root.dataMap, "http-proxy-username"], [root.secretMap, "http-proxy-password"]])
-                break
+                if (secretNeedsCheck("http-proxy-password")) {
+                    checkKeys = checkKeys.concat([[root.dataMap, "proxy-server"], [root.dataMap, "http-proxy-username"], [root.secretMap, "http-proxy-password"]])
+                } else {
+                    checkKeys = checkKeys.concat([[root.dataMap, "proxy-server"], [root.dataMap, "http-proxy-username"]])
+                }
             case "socks":
                 checkKeys.push([root.dataMap, "proxy-server"])
                 break
@@ -529,6 +613,7 @@ DccTitleObject {
         weight: root.weight + 20
         canSearch: false
         pageType: DccObject.Item
+        enabled: !root.secretFetching
         page: DccGroupView {}
         // l2tp/pptp
         DccObject {
@@ -867,8 +952,17 @@ DccTitleObject {
                 objectName: "RootSecretMapHasOwnPropertydccObjNamerootSecretMap"
                 Accessible.role: Accessible.EditableText
                 dataItem: root
-                text: root.secretMap.hasOwnProperty(dccObj.name) ? root.secretMap[dccObj.name] : ""
-                onTextUpdated: root.secretMap[dccObj.name] = text
+                connectionUuid: root.connectionUuid
+                itemId: root.itemId
+                settingName: "vpn"
+                secretKey: "password"
+                initialHasSaved: root.secretHasSaved("password")
+                initialText: root.secretText("password")
+                resetToken: root.secretResetToken("password")
+                onFetchingChanged: root.secretFetching = fetching
+                onSecretStateUpdated: function(state, text) {
+                    root.updateSecret("password", state, text)
+                }
             }
         }
         DccObject {
@@ -935,8 +1029,17 @@ DccTitleObject {
                 objectName: "RootSecretMapHasOwnPropertydccObjNamerootSecretMap_2"
                 Accessible.role: Accessible.EditableText
                 dataItem: root
-                text: root.secretMap.hasOwnProperty(dccObj.name) ? root.secretMap[dccObj.name] : ""
-                onTextUpdated: root.secretMap[dccObj.name] = text
+                connectionUuid: root.connectionUuid
+                itemId: root.itemId
+                settingName: "vpn"
+                secretKey: "cert-pass"
+                initialHasSaved: root.secretHasSaved("cert-pass")
+                initialText: root.secretText("cert-pass")
+                resetToken: root.secretResetToken("cert-pass")
+                onFetchingChanged: root.secretFetching = fetching
+                onSecretStateUpdated: function(state, text) {
+                    root.updateSecret("cert-pass", state, text)
+                }
             }
         }
         DccObject {
@@ -1168,8 +1271,17 @@ DccTitleObject {
                 objectName: "RootSecretMapHasOwnPropertydccObjNamerootSecretMap_3"
                 Accessible.role: Accessible.EditableText
                 dataItem: root
-                text: root.secretMap.hasOwnProperty(dccObj.name) ? root.secretMap[dccObj.name] : ""
-                onTextUpdated: root.secretMap[dccObj.name] = text
+                connectionUuid: root.connectionUuid
+                itemId: root.itemId
+                settingName: "vpn"
+                secretKey: "Xauth password"
+                initialHasSaved: root.secretHasSaved("Xauth password")
+                initialText: root.secretText("Xauth password")
+                resetToken: root.secretResetToken("Xauth password")
+                onFetchingChanged: root.secretFetching = fetching
+                onSecretStateUpdated: function(state, text) {
+                    root.updateSecret("Xauth password", state, text)
+                }
             }
         }
         DccObject {
@@ -1227,8 +1339,17 @@ DccTitleObject {
                 objectName: "RootSecretMapHasOwnPropertydccObjNamerootSecretMap_4"
                 Accessible.role: Accessible.EditableText
                 dataItem: root
-                text: root.secretMap.hasOwnProperty(dccObj.name) ? root.secretMap[dccObj.name] : ""
-                onTextUpdated: root.secretMap[dccObj.name] = text
+                connectionUuid: root.connectionUuid
+                itemId: root.itemId
+                settingName: "vpn"
+                secretKey: "IPSec secret"
+                initialHasSaved: root.secretHasSaved("IPSec secret")
+                initialText: root.secretText("IPSec secret")
+                resetToken: root.secretResetToken("IPSec secret")
+                onFetchingChanged: root.secretFetching = fetching
+                onSecretStateUpdated: function(state, text) {
+                    root.updateSecret("IPSec secret", state, text)
+                }
             }
         }
         DccObject {
@@ -2217,6 +2338,7 @@ DccTitleObject {
         canSearch: false
         visible: root.vpnType & (NetUtils.VpnTypeEnum["openvpn"])
         pageType: DccObject.Item
+        enabled: !root.secretFetching
         page: DccGroupView {}
         DccObject {
             name: "proxy-type"
@@ -2320,9 +2442,18 @@ DccTitleObject {
             page: NetPasswordEdit {
                 objectName: "RootSecretMapHasOwnPropertydccObjNamerootSecretMap_5"
                 Accessible.role: Accessible.EditableText
-                text: root.secretMap.hasOwnProperty(dccObj.name) ? root.secretMap[dccObj.name] : ""
                 dataItem: root
-                onTextUpdated: root.secretMap[dccObj.name] = text
+                connectionUuid: root.connectionUuid
+                itemId: root.itemId
+                settingName: "vpn"
+                secretKey: "http-proxy-password"
+                initialHasSaved: root.secretHasSaved("http-proxy-password")
+                initialText: root.secretText("http-proxy-password")
+                resetToken: root.secretResetToken("http-proxy-password")
+                onFetchingChanged: root.secretFetching = fetching
+                onSecretStateUpdated: function(state, text) {
+                    root.updateSecret("http-proxy-password", state, text)
+                }
             }
         }
     }

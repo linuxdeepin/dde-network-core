@@ -14,19 +14,99 @@ import "NetUtils.js" as NetUtils
 
 DccTitleObject {
     id: root
-    property var configWSecurity
-    property var config802_1x
+    property var configWSecurity: ({})
+    property var config802_1x: ({})
     property int type: NetType.WiredItem
     property string eapType: "peap"
     property int pwdFlays: 0
-    property string pwdStr: ""
     property string keyMgmt: ""
+    property string pwdState: "NoSecret"
+    property string secretSetting: "802-11-wireless-security"
+    property string secretKey: "psk"
+    property bool secretHasSaved: false
+    property string connectionUuid: ""
+    property int wepKeyType: 2
+    property string itemId: ""
+    property bool secretFetching: false
+    // 用户输入/已获取的密码缓存，key 为 settingName + secretKey
+    property var userInputPasswordMap: ({})
+    property int secretResetToken: 0
 
     property string errorKey: ""
     signal editClicked
 
+    readonly property string pwdStr: userInputPasswordMap[cacheKey(secretSetting, secretKey)] || ""
+
+    function cacheKey(setting, key) {
+        return setting + ":" + key
+    }
+    function isNewConnection() {
+        return connectionUuid === "" || connectionUuid === "{00000000-0000-0000-0000-000000000000}"
+    }
+
+    // 根据当前安全类型/EAP 类型确定密码字段与是否已有保存密码（不取明文）
+    function refreshSecretTarget() {
+        let flags = 0
+        let hasKey = false
+        switch (root.keyMgmt) {
+        case "none":
+            secretSetting = "802-11-wireless-security"
+            secretKey = "wep-key0"
+            root.wepKeyType = root.configWSecurity.hasOwnProperty("wep-key-type") ? root.configWSecurity["wep-key-type"] : 2
+            flags = root.configWSecurity.hasOwnProperty("wep-key-flags") ? root.configWSecurity["wep-key-flags"] : 0
+            hasKey = true
+            break
+        case "wpa-psk":
+        case "sae":
+            secretSetting = "802-11-wireless-security"
+            secretKey = "psk"
+            flags = root.configWSecurity.hasOwnProperty("psk-flags") ? root.configWSecurity["psk-flags"] : 0
+            hasKey = true
+            break
+        case "wpa-eap":
+            secretSetting = "802-1x"
+            if (root.eapType === "tls") {
+                secretKey = "private-key-password"
+                flags = root.config802_1x.hasOwnProperty("private-key-password-flags") ? root.config802_1x["private-key-password-flags"] : 0
+            } else {
+                secretKey = "password"
+                flags = root.config802_1x.hasOwnProperty("password-flags") ? root.config802_1x["password-flags"] : 0
+            }
+            hasKey = true
+            break
+        default:
+            secretSetting = ""
+            secretKey = ""
+            break
+        }
+        root.pwdFlays = flags
+        let isNotSaved = (flags === NetType.SecretFlagNotSaved)
+        root.secretHasSaved = hasKey && !isNewConnection() && !isNotSaved
+        if (userInputPasswordMap.hasOwnProperty(cacheKey(secretSetting, secretKey))) {
+            root.pwdState = "SecretModified"
+        } else {
+            root.pwdState = root.secretHasSaved ? "HasSecretNotFetched" : "NoSecret"
+            delete userInputPasswordMap[cacheKey(secretSetting, secretKey)]
+            userInputPasswordMap = userInputPasswordMap
+        }
+        root.secretResetToken++
+    }
+
+    function secretStateUpdated(state, text) {
+        let key = cacheKey(secretSetting, secretKey)
+        root.pwdState = state
+        if (state === "SecretFetched" || state === "SecretModified") {
+            userInputPasswordMap[key] = text
+        } else {
+            delete userInputPasswordMap[key]
+        }
+        userInputPasswordMap = userInputPasswordMap
+    }
+
     function setConfigWSecurity(c) {
         errorKey = ""
+        // 重新加载配置时丢弃上一次未保存的用户输入/已获取明文
+        root.userInputPasswordMap = ({})
         if (c) {
             root.configWSecurity = c
             root.keyMgmt = root.configWSecurity.hasOwnProperty("key-mgmt") ? root.configWSecurity["key-mgmt"] : ""
@@ -34,31 +114,25 @@ DccTitleObject {
             root.configWSecurity = {}
             root.keyMgmt = ""
         }
-        switch (root.keyMgmt) {
-        case "none":
-            pwdStr = root.configWSecurity.hasOwnProperty("wep-key0") ? root.configWSecurity["wep-key0"] : ""
-            root.pwdFlays = root.configWSecurity.hasOwnProperty("wep-key-type") ? root.configWSecurity["wep-key-type"] : 0
-            break
-        case "wpa-psk":
-        case "sae":
-            pwdStr = root.configWSecurity.hasOwnProperty("psk") ? root.configWSecurity["psk"] : ""
-            root.pwdFlays = root.configWSecurity.hasOwnProperty("psk-flags") ? root.configWSecurity["psk-flags"] : 0
-            break
-        }
+        root.refreshSecretTarget()
     }
     function getConfigWSecurity(c) {
         let config = {}
+        let includePassword = root.pwdState === "SecretFetched" || root.pwdState === "SecretModified"
         switch (root.keyMgmt) {
         case "none":
             config["key-mgmt"] = root.keyMgmt
-            config["wep-key0"] = pwdStr
-            config["wep-key-type"] = root.pwdFlays
+            if (includePassword)
+                config["wep-key0"] = pwdStr
+            config["wep-key-flags"] = root.pwdFlays
+            config["wep-key-type"] = root.wepKeyType
             config["auth-alg"] = root.configWSecurity["auth-alg"]
             break
         case "wpa-psk":
         case "sae":
             config["key-mgmt"] = root.keyMgmt
-            config["psk"] = pwdStr
+            if (includePassword)
+                config["psk"] = pwdStr
             config["psk-flags"] = root.pwdFlays
             break
         case "wpa-eap":
@@ -82,43 +156,31 @@ DccTitleObject {
             if (root.config802_1x && root.config802_1x.hasOwnProperty("eap") && root.config802_1x.eap.length > 0) {
                 root.eapType = root.config802_1x["eap"][0]
             }
-            switch (root.eapType) {
-            case "tls":
-                pwdStr = root.config802_1x.hasOwnProperty("private-key-password") ? root.config802_1x["private-key-password"] : ""
-                root.pwdFlays = root.config802_1x.hasOwnProperty("private-key-password-flags") ? root.config802_1x["private-key-password-flags"] : 0
-                break
-            case "md5":
-            case "leap":
-            case "fast":
-            case "ttls":
-            case "peap":
-                pwdStr = root.config802_1x.hasOwnProperty("password") ? root.config802_1x["password"] : ""
-                root.pwdFlays = root.config802_1x.hasOwnProperty("password-flags") ? root.config802_1x["password-flags"] : 0
-                break
-            }
             break
         case "":
             // 无密码
             root.config802_1x = {}
             root.eapType = dccData.manager.wpaEapAuthen()
-            pwdStr = ""
-            root.pwdFlays = 0
             break
         default:
             root.config802_1x = {}
             root.eapType = dccData.manager.wpaEapAuthen()
             break
         }
+        root.refreshSecretTarget()
     }
+
     function getConfig802_1x() {
         let saveConfig = {}
         if (root.keyMgmt === "wpa-eap") {
             saveConfig.eap = [root.eapType]
+            let includePassword = root.pwdState === "SecretFetched" || root.pwdState === "SecretModified"
             switch (root.eapType) {
             case "tls":
                 saveConfig["identity"] = root.config802_1x["identity"]
                 saveConfig["private-key-password-flags"] = root.pwdFlays
-                saveConfig["private-key-password"] = pwdStr
+                if (includePassword)
+                    saveConfig["private-key-password"] = pwdStr
                 // 证书路径需要以 file:// 前缀并以 \0 结尾，否则会被 NetworkManager 当作 blob 数据
                 if (root.config802_1x.hasOwnProperty("private-key") && root.config802_1x["private-key"] !== "") {
                     saveConfig["private-key"] = NetUtils.strToNmPathByteArray(root.config802_1x["private-key"])
@@ -134,12 +196,14 @@ DccTitleObject {
             case "leap":
                 saveConfig["identity"] = root.config802_1x["identity"]
                 saveConfig["password-flags"] = root.pwdFlays
-                saveConfig["password"] = pwdStr
+                if (includePassword)
+                    saveConfig["password"] = pwdStr
                 break
             case "fast":
                 saveConfig["identity"] = root.config802_1x["identity"]
                 saveConfig["password-flags"] = root.pwdFlays
-                saveConfig["password"] = pwdStr
+                if (includePassword)
+                    saveConfig["password"] = pwdStr
                 saveConfig["anonymous-identity"] = root.config802_1x["anonymous-identity"]
                 saveConfig["phase1-fast-provisioning"] = root.config802_1x["phase1-fast-provisioning"]
                 if (root.config802_1x.hasOwnProperty("pac-file") && root.config802_1x["pac-file"] !== "") {
@@ -150,7 +214,8 @@ DccTitleObject {
             case "ttls":
                 saveConfig["identity"] = root.config802_1x["identity"]
                 saveConfig["password-flags"] = root.pwdFlays
-                saveConfig["password"] = pwdStr
+                if (includePassword)
+                    saveConfig["password"] = pwdStr
                 saveConfig["anonymous-identity"] = root.config802_1x["anonymous-identity"]
                 if (root.config802_1x.hasOwnProperty("ca-cert") && root.config802_1x["ca-cert"] !== "") {
                     saveConfig["ca-cert"] = NetUtils.strToNmPathByteArray(root.config802_1x["ca-cert"])
@@ -160,7 +225,8 @@ DccTitleObject {
             case "peap":
                 saveConfig["identity"] = root.config802_1x["identity"]
                 saveConfig["password-flags"] = root.pwdFlays
-                saveConfig["password"] = pwdStr
+                if (includePassword)
+                    saveConfig["password"] = pwdStr
                 saveConfig["anonymous-identity"] = root.config802_1x["anonymous-identity"]
                 if (root.config802_1x.hasOwnProperty("ca-cert") && root.config802_1x["ca-cert"] !== "") {
                     saveConfig["ca-cert"] = NetUtils.strToNmPathByteArray(root.config802_1x["ca-cert"])
@@ -178,16 +244,17 @@ DccTitleObject {
     }
     function checkInput() {
         errorKey = ""
+        let needPasswordCheck = root.pwdState === "SecretModified" || root.pwdState === "SecretFetched" || root.pwdState === "NoSecret"
         switch (root.keyMgmt) {
         case "none":
-            if (root.pwdFlays !== 2 && !dccData.CheckPasswordValid("wep-key0", pwdStr)) {
+            if (root.pwdFlays !== NetType.SecretFlagNotSaved && needPasswordCheck && !dccData.CheckPasswordValid("wep-key0", pwdStr)) {
                 errorKey = "password"
                 return false
             }
             break
         case "wpa-psk":
         case "sae":
-            if (root.pwdFlays !== 2 && !dccData.CheckPasswordValid("psk", pwdStr)) {
+            if (root.pwdFlays !== NetType.SecretFlagNotSaved && needPasswordCheck && !dccData.CheckPasswordValid("psk", pwdStr)) {
                 errorKey = "password"
                 return false
             }
@@ -198,7 +265,7 @@ DccTitleObject {
                 errorKey = "identity"
                 return false
             }
-            if (root.pwdFlays !== 2 && !dccData.CheckPasswordValid("password", pwdStr)) {
+            if (root.pwdFlays !== NetType.SecretFlagNotSaved && needPasswordCheck && !dccData.CheckPasswordValid("password", pwdStr)) {
                 errorKey = "password"
                 return false
             }
@@ -327,6 +394,7 @@ DccTitleObject {
         weight: root.weight + 20
         canSearch: false
         pageType: DccObject.Item
+        enabled: !root.secretFetching
         page: DccGroupView {}
         DccObject {
             name: "securityType"
@@ -369,6 +437,7 @@ DccTitleObject {
                 currentIndex: indexOfValue(root.keyMgmt)
                 onActivated: {
                     root.keyMgmt = currentValue
+                    root.refreshSecretTarget()
                     root.editClicked()
                 }
                 Component.onCompleted: {
@@ -391,6 +460,7 @@ DccTitleObject {
                 onClicked: {
                     if ((root.keyMgmt === "wpa-eap") !== checked) {
                         root.keyMgmt = checked ? "wpa-eap" : ""
+                        root.refreshSecretTarget()
                         root.editClicked()
                     }
                 }
@@ -413,6 +483,7 @@ DccTitleObject {
                 currentIndex: indexOfValue(root.eapType)
                 onActivated: {
                     root.eapType = currentValue
+                    root.refreshSecretTarget()
                     root.editClicked()
                 }
                 model: root.type === NetType.WiredItem ? eapModelWired : eapModelWireless
@@ -493,14 +564,24 @@ DccTitleObject {
             displayName: root.keyMgmt === "none" ? qsTr("Key") : (root.eapType === "tls" ? qsTr("Private Pwd") : qsTr("Password"))
             canSearch: false
             weight: 60
-            visible: root.keyMgmt !== "" && root.pwdFlays !== 2
+            visible: root.keyMgmt !== "" && root.pwdFlays !== NetType.SecretFlagNotSaved
             pageType: DccObject.Editor
             page: NetPasswordEdit {
+                id: pwdEditor
                 objectName: "RootPwdStr"
                 Accessible.role: Accessible.EditableText
-                text: root.pwdStr
                 dataItem: root
-                onTextUpdated: root.pwdStr = text
+                connectionUuid: root.connectionUuid
+                itemId: root.itemId
+                settingName: root.secretSetting
+                secretKey: root.secretKey
+                initialHasSaved: root.secretHasSaved
+                initialText: root.pwdState === "SecretModified" || root.pwdState === "SecretFetched" ? root.pwdStr : ""
+                resetToken: root.secretResetToken
+                onFetchingChanged: root.secretFetching = fetching
+                onSecretStateUpdated: function(state, text) {
+                    root.secretStateUpdated(state, text)
+                }
             }
         }
         DccObject {

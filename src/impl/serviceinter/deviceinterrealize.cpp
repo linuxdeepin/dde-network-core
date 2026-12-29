@@ -6,6 +6,7 @@
 #include "networkmanagerqt/settings.h"
 #include "wireddevice.h"
 #include "wirelessdevice.h"
+#include "netutils.h"
 #include "accesspointsproxyinter.h"
 #include "../networkmanager/sessionstatetracker.h"
 
@@ -368,14 +369,11 @@ void DeviceInterRealize::onActiveConnectionChanged()
         if (state == NetworkManager::ActiveConnection::State::Activated) {
             NetworkManager::Connection::Ptr  conn = activeConnection->connection();
             if (SessionStateTracker::instance()->isSessionActive()) {
-                const NetworkManager::Setting::SettingType settingType[] = { NetworkManager::Setting::Security8021x, NetworkManager::Setting::WirelessSecurity };
-                for (auto type : settingType) {
-                    NetworkManager::Setting::Ptr setting = conn->settings()->setting(type);
-                    if (setting) {
-                        conn->secrets(setting->name());
-                    }
+                if (dde::network::isConnectionSavedToDisk(conn)) {
+                    conn->save();
+                } else {
+                    qCWarning(DNC) << "skip save for the in-memory connection on activated:" << conn->path();
                 }
-                conn->save();
             }
             connect(conn.data(), &NetworkManager::Connection::unsavedChanged, this, [this] {
                     Q_EMIT activeConnectionChanged();

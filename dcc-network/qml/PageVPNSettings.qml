@@ -27,6 +27,8 @@ DccObject {
         config = c
         vpnType = NetUtils.toVpnTypeEnum(config.vpn["service-type"])
         sectionGeneric.setConfig(config.connection)
+        sectionVPN.connectionUuid = config.connection ? config.connection.uuid : ""
+        sectionVPN.itemId = root.netItem ? root.netItem.id : ""
         sectionVPN.setConfig(config["vpn"])
         sectionIPv4.setConfig(config.ipv4)
         sectionIPv6.setConfig(config.ipv6)
@@ -129,6 +131,8 @@ DccObject {
             vpnType: root.vpnType
             parentName: root.parentUrl + "/body"
             weight: 200
+            connectionUuid: root.config && root.config.connection ? root.config.connection.uuid : ""
+            itemId: root.netItem ? root.netItem.id : ""
             onEditClicked: modified = true
         }
         SectionIPv4 {

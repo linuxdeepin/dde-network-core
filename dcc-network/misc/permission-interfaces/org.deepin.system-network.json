@@ -1,0 +1,11 @@
+{
+    "version": "1.0",
+    "description": "网络模块需要授权的系统网络接口",
+    "DestList": [
+        {
+            "DbusName": "org.deepin.dde.Network1",
+            "DbusPath": "/org/deepin/service/SystemNetwork",
+            "DbusInterface": "org.deepin.service.SystemNetwork"
+        }
+    ]
+}

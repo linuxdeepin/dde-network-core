@@ -6,6 +6,8 @@
 
 #include <QMetaType>
 #include <QDBusMetaType>
+#include <QDBusConnection>
+#include <QDBusInterface>
 #include <QLocale>
 #include <QStringDecoder>
 
@@ -215,6 +217,23 @@ ConnectionStatus convertStateFromNetworkManager(NetworkManager::ActiveConnection
         break;
     }
     return ConnectionStatus::Deactivated;
+}
+
+bool isConnectionSavedToDisk(const NetworkManager::Connection::Ptr &connection)
+{
+    if (connection.isNull() || !connection->isValid())
+        return false;
+
+    QDBusInterface connInter(QStringLiteral("org.freedesktop.NetworkManager"), connection->path(),
+                             QStringLiteral("org.freedesktop.NetworkManager.Settings.Connection"),
+                             QDBusConnection::systemBus());
+    if (!connInter.isValid())
+        return false;
+
+    const QString filename = connInter.property("Filename").toString();
+    if (filename.isEmpty())
+        return false;
+    return filename.startsWith(QStringLiteral("/etc/"));
 }
 
 }

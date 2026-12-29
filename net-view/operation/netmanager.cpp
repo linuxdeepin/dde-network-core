@@ -4,6 +4,7 @@
 
 #include "netmanager.h"
 
+#include "configsetting.h"
 #include "netitem.h"
 #include "networkconst.h"
 #include "private/netitemprivate.h"
@@ -35,6 +36,8 @@ NetManager::NetManager(NetType::NetManagerFlags flags, QObject *parent)
     NetItemRegisterMetaType();
     connect(d_ptrNetManager.get(), &NetManagerPrivate::request, this, &NetManager::request, Qt::QueuedConnection);
     connect(d_ptrNetManager.get(), &NetManagerPrivate::vpnStatusChanged, this, &NetManager::vpnStatusChanged, Qt::QueuedConnection);
+    connect(dde::network::ConfigSetting::instance(), &dde::network::ConfigSetting::showPasswordRevealButtonChanged,
+            this, &NetManager::showPasswordRevealButtonChanged);
     d_ptrNetManager->init(flags);
 }
 
@@ -523,6 +526,15 @@ void NetManagerPrivate::exec(NetManager::CmdType cmd, const QString &id, const Q
         if (!id.isEmpty()) {
             m_managerThread->showPage(id);
         }
+    } break;
+    case NetManager::RequestSecrets: {
+        NetItemPrivate *item = findItem(id);
+        if (item) {
+            m_managerThread->requestSecrets(id, item->itemType(), param);
+        }
+    } break;
+    case NetManager::CancelRequestSecrets: {
+        m_managerThread->cancelRequestSecrets(id, param);
     } break;
     case NetManager::OpenUrl: {
         if (param.contains("url")) {

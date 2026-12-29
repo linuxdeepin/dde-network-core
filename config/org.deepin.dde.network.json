@@ -419,11 +419,11 @@
             "visibility": "private"
         },
         "showPasswordRevealButton": {
-            "value": false,
-            "serial": 0,
-            "flags": [],
+            "value": true,
+            "serial": 1,
+            "flags": ["global"],
             "name": "showPasswordRevealButton",
-            "name[zh_CN]": "是否显示密码明文查看按钮",
+            "name[zh_CN]": "是否显示查看密码按钮",
             "description": "true: show password reveal button, false: keep original style",
             "description[zh_CN]": "true:显示密码框明文查看按钮，false:维持原有样式",
             "permissions": "readwrite",

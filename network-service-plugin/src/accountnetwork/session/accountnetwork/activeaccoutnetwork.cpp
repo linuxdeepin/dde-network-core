@@ -203,41 +203,30 @@ void ActiveAccountNetwork::handlerConnectionSuccess(const QSharedPointer<Network
 
     QString networkId;
     QString identity;
-    QString password;
+    QString password; // 密码为空时，不更新密码
     if (device->type() == NetworkManager::Device::Type::Ethernet) {
         // 有线网络，判断连接的名称，如果连接名称相同就代表当前连接的是相同的网络，无需重连
         NetworkManager::Connection::Ptr connection = activeConnection->connection();
         NetworkManager::Security8021xSetting::Ptr sxSetting = connection->settings()->setting(NetworkManager::Setting::SettingType::Security8021x).dynamicCast<NetworkManager::Security8021xSetting>();
         if (sxSetting && !sxSetting->eapMethods().isEmpty()) {
-            QDBusPendingReply<NMVariantMapMap> reply = connection->secrets(connection->settings()->setting(NetworkManager::Setting::SettingType::Security8021x)->name());
-            reply.waitForFinished();
-            NMVariantMapMap sSecretsMap = reply.value();
             NetworkManager::Security8021xSetting::Ptr setting = connection->settings()->setting(NetworkManager::Setting::SettingType::Security8021x).dynamicCast<NetworkManager::Security8021xSetting>();
             if (setting) {
                 networkId = connection->settings()->id();
-                setting->secretsFromMap(sSecretsMap.value(setting->name()));
                 identity = setting->identity();
-                password = setting->password();
             }
         }
     } else if (device->type() == NetworkManager::Device::Type::Wifi) {
-        // 无线网络，判断ssid是否相同，如果ssid相同，则获取连接的密码
+        // 无线网络，判断ssid是否相同
         NetworkManager::WirelessSetting::Ptr wirelessSetting =
                 activeConnection->connection()->settings()->setting(NetworkManager::Setting::SettingType::Wireless)
                 .dynamicCast<NetworkManager::WirelessSetting>();
-        // 获取密码
         NetworkManager::Connection::Ptr connection = activeConnection->connection();
         NetworkManager::WirelessSecuritySetting::Ptr sxSetting = connection->settings()->setting(NetworkManager::Setting::SettingType::WirelessSecurity).dynamicCast<NetworkManager::WirelessSecuritySetting>();
         if (sxSetting && sxSetting->keyMgmt() == NetworkManager::WirelessSecuritySetting::KeyMgmt::WpaEap) {
-            QDBusPendingReply<NMVariantMapMap> reply = connection->secrets(connection->settings()->setting(NetworkManager::Setting::SettingType::Security8021x)->name());
-            reply.waitForFinished();
-            NMVariantMapMap sSecretsMap = reply.value();
             NetworkManager::Security8021xSetting::Ptr setting = connection->settings()->setting(NetworkManager::Setting::SettingType::Security8021x).dynamicCast<NetworkManager::Security8021xSetting>();
             if (setting) {
                 networkId = wirelessSetting->ssid();
-                setting->secretsFromMap(sSecretsMap.value(setting->name()));
                 identity = setting->identity();
-                password = setting->password();
             }
         }
     } else {
