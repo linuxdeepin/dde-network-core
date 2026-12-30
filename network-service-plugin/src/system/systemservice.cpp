@@ -17,15 +17,120 @@
 #include <NetworkManagerQt/Utils>
 #include <NetworkManagerQt/VpnSetting>
 
+#include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusError>
+#include <QDBusMessage>
+#include <QDBusMetaType>
+#include <QDBusVariant>
 #include <QMetaObject>
 #include <QThread>
+
+#include <mutex>
 
 using namespace network::systemservice;
 using namespace NetworkManager;
 
 namespace {
+
+constexpr const char *const PolkitService = "org.freedesktop.PolicyKit1";
+constexpr const char *const PolkitPath = "/org/freedesktop/PolicyKit1/Authority";
+constexpr const char *const PolkitInterface = "org.freedesktop.PolicyKit1.Authority";
+constexpr const char *const PolkitHasSecretAction = "com.deepin.dde.network.has-secret";
+constexpr quint32 PolkitFlagAllowUserInteraction = 0x01;
+
+struct PolkitSubject
+{
+    QString kind;
+    QMap<QString, QDBusVariant> properties;
+};
+
+QDBusArgument &operator<<(QDBusArgument &arg, const PolkitSubject &subject)
+{
+    arg.beginStructure();
+    arg << subject.kind << subject.properties;
+    arg.endStructure();
+    return arg;
+}
+
+const QDBusArgument &operator>>(const QDBusArgument &arg, PolkitSubject &subject)
+{
+    arg.beginStructure();
+    arg >> subject.kind >> subject.properties;
+    arg.endStructure();
+    return arg;
+}
+
+struct PolkitCheckResult
+{
+    bool isAuthorized = false;
+    bool isChallenge = false;
+    QMap<QString, QString> details;
+};
+
+QDBusArgument &operator<<(QDBusArgument &arg, const PolkitCheckResult &result)
+{
+    arg.beginStructure();
+    arg << result.isAuthorized << result.isChallenge << result.details;
+    arg.endStructure();
+    return arg;
+}
+
+const QDBusArgument &operator>>(const QDBusArgument &arg, PolkitCheckResult &result)
+{
+    arg.beginStructure();
+    arg >> result.isAuthorized >> result.isChallenge >> result.details;
+    arg.endStructure();
+    return arg;
+}
+
+void registerPolkitMetaTypesOnce()
+{
+    static std::once_flag registered;
+    std::call_once(registered, []() {
+        qDBusRegisterMetaType<PolkitSubject>();
+        qDBusRegisterMetaType<PolkitCheckResult>();
+        qDBusRegisterMetaType<QMap<QString, QString>>();
+    });
+}
+
+// Fall back to Polkit when the caller was not registered by the security
+// loader.  The action allows active local sessions without prompting, while
+// remote/inactive callers remain denied.
+bool checkPolkitAuthorization(const QString &sender, const QString &actionId, QString &errMsg)
+{
+    registerPolkitMetaTypesOnce();
+
+    PolkitSubject subject;
+    subject.kind = QStringLiteral("system-bus-name");
+    subject.properties.insert(QStringLiteral("name"), QDBusVariant(sender));
+
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+            QString::fromLatin1(PolkitService),
+            QString::fromLatin1(PolkitPath),
+            QString::fromLatin1(PolkitInterface),
+            QStringLiteral("CheckAuthorization"));
+    msg << QVariant::fromValue(subject)
+        << actionId
+        << QVariant::fromValue(QMap<QString, QString>())
+        << QVariant::fromValue(PolkitFlagAllowUserInteraction)
+        << QVariant(QString());
+
+    const QDBusMessage reply = QDBusConnection::systemBus().call(msg, QDBus::Block, 5000);
+    if (reply.type() == QDBusMessage::ErrorMessage) {
+        errMsg = reply.errorMessage();
+        return false;
+    }
+    if (reply.arguments().isEmpty()) {
+        errMsg = QStringLiteral("empty Polkit CheckAuthorization reply");
+        return false;
+    }
+
+    const PolkitCheckResult result = reply.arguments().constFirst().value<PolkitCheckResult>();
+    if (!result.isAuthorized)
+        errMsg = QStringLiteral("Polkit denied action %1").arg(actionId);
+    return result.isAuthorized;
+}
 
 // 检查 secrets map 中是否包含指定非空密码
 bool checkSecretValue(const NMVariantMapMap &secretsMapMap,
@@ -98,11 +203,17 @@ void SystemService::UpdateLanguage(const QString &locale)
 bool SystemService::hasSecret(const QString &connectionPath, const QString &settingName, const QString &secretName)
 {
     if (calledFromDBus()) {
+        const QString sender = message().service();
         QString errMsg;
-        if (!m_allowCallers->authorize(SystemNetworkScope, message().service(), errMsg)) {
-            qCWarning(DSM()) << "hasSecret access denied:" << errMsg;
-            sendErrorReply(QDBusError::AccessDenied, errMsg);
-            return false;
+        if (!m_allowCallers->authorize(SystemNetworkScope, sender, errMsg)) {
+            QString polkitErrMsg;
+            if (!checkPolkitAuthorization(sender, QString::fromLatin1(PolkitHasSecretAction), polkitErrMsg)) {
+                qCWarning(DSM()) << "hasSecret access denied:" << errMsg
+                                 << "Polkit fallback:" << polkitErrMsg;
+                sendErrorReply(QDBusError::AccessDenied,
+                               errMsg.isEmpty() ? polkitErrMsg : errMsg);
+                return false;
+            }
         }
     }
 
