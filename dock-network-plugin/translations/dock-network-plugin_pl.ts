@@ -283,7 +283,7 @@
     <name>dde::network::NetWiredWidget</name>
     <message>
         <source>Disconnect</source>
-        <translation>Disconnect</translation>
+        <translation>Rozłącz</translation>
     </message>
 </context>
 <context>
@@ -318,7 +318,7 @@
     <name>dde::network::NetWirelessWidget</name>
     <message>
         <source>Disconnect</source>
-        <translation>Disconnect</translation>
+        <translation>Rozłącz</translation>
     </message>
 </context>
 <context>
