@@ -436,7 +436,7 @@
     </message>
     <message>
         <source>To connect &quot;%1&quot;, please set up your authentication info</source>
-        <translation>Aby połączyć się z &quot;%1&quot;, skonfiguruj informacje uwierzytelniające</translation>
+        <translation>Aby połączyć się z &quot;%1&quot;, skonfiguruj informacje uwierzytelniające po zalogowaniu</translation>
     </message>
     <message>
         <source>Password is required to connect &quot;%1&quot;</source>
