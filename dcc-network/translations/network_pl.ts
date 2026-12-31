@@ -191,7 +191,7 @@
     </message>
     <message>
         <source>%1 Network Properties</source>
-        <translation>%1 Ustawienia sieci</translation>
+        <translation>Właściwości sieci %1</translation>
     </message>
 </context>
 <context>
@@ -301,7 +301,7 @@
     </message>
     <message>
         <source>Hotspot Sharing Device</source>
-        <translation>Udostępnianie urządzenia Hotspot</translation>
+        <translation>Urządzenie udostępniające Hotspot</translation>
     </message>
     <message>
         <source>If you want to use the personal hotspot, disable Airplane Mode first and then enable the wireless network adapter.</source>
@@ -336,7 +336,7 @@
     </message>
     <message>
         <source>%1 Network Properties</source>
-        <translation>%1 Ustawienia sieci</translation>
+        <translation>Właściwości sieci %1</translation>
     </message>
 </context>
 <context>
@@ -473,7 +473,7 @@
     </message>
     <message>
         <source>%1 Network Properties</source>
-        <translation>%1 Ustawienia sieci</translation>
+        <translation>Właściwości sieci %1</translation>
     </message>
 </context>
 <context>
@@ -1158,7 +1158,7 @@
     </message>
     <message>
         <source>Saved</source>
-        <translation>Zapisz</translation>
+        <translation>Zapisane</translation>
     </message>
     <message>
         <source>Ask</source>
@@ -1366,7 +1366,7 @@
     </message>
     <message>
         <source>Customize Tunnel MTU</source>
-        <translation>Dostosuj tunel MTU</translation>
+        <translation>Dostosuj MTU tunelu</translation>
     </message>
     <message>
         <source>Customize UDP Fragment Size</source>
