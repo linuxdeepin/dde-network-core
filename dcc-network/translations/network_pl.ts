@@ -1382,7 +1382,7 @@
     </message>
     <message>
         <source>Randomize Remote Hosts</source>
-        <translation>Losowo wybieraj zdalnych hostów</translation>
+        <translation>Losowo wybieraj zdalne hosty</translation>
     </message>
     <message>
         <source>Domain</source>
