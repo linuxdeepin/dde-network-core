@@ -109,6 +109,26 @@ bool AccessPointsProxyInter::isWlan6() const
     return false;
 }
 
+bool AccessPointsProxyInter::isWlan7() const
+{
+    // 根据需求，在当前Wlan未连接的情况下，才判断是否有同名Wlan中存在Wlan7，如果当前已连接，则直接判断
+    if (!connected()) {
+        if (m_json.contains("extendFlags")) {
+            int flag = m_json.value("extendFlags").toInt();
+            if (flag & AP_FLAGS_EHT)
+                return true;
+        }
+    }
+
+    if (m_json.contains("Flags")) {
+        int flag = m_json.value("Flags").toInt();
+        if (flag & AP_FLAGS_EHT)
+            return true;
+    }
+
+    return false;
+}
+
 void AccessPointsProxyInter::updateAccessPoints(const QJsonObject &json)
 {
     int nOldStrength = strength();

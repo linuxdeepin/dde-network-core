@@ -810,7 +810,7 @@ void NetStatus::updateNetworkIcon()
                 iconString = QString("network-wireless-signal-full-symbolic");
             } else {
                 activeItem = NetItem::toItem<NetWirelessItem>(items.first());
-                iconString = QString("network-wireless%1-symbolic").arg((activeItem->flags() ? "-6" : "") + NetManager::StrengthLevelString(activeItem->strengthLevel()));
+                iconString = QString("network-wireless%1-symbolic").arg((activeItem->flags() == 2 ? "-7" : activeItem->flags() == 1 ? "-6" : "") + NetManager::StrengthLevelString(activeItem->strengthLevel()));
             }
         } else if (type == NetManager::ConnectionType::Wired) {
             iconString = "network-online-symbolic";
@@ -888,7 +888,7 @@ void NetStatus::updateNetworkIcon()
             iconString = QString("network-wireless-offline-signal-full-symbolic");
         } else {
             activeItem = NetItem::toItem<NetWirelessItem>(items.first());
-            iconString = QString("network-wireless%1-offline%2-symbolic").arg((activeItem->flags() ? "-6" : "")).arg(NetManager::StrengthLevelString(activeItem->strengthLevel()));
+            iconString = QString("network-wireless%1-offline%2-symbolic").arg((activeItem->flags() == 2 ? "-7" : activeItem->flags() == 1 ? "-6" : "")).arg(NetManager::StrengthLevelString(activeItem->strengthLevel()));
         }
         break;
     }

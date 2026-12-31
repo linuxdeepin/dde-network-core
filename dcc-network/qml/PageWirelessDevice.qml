@@ -76,7 +76,7 @@ DccObject {
                             bottomPadding: 0 // 恢复适量下边距
                             spacing: 10
                             icon {
-                                name: "network-wireless" + (model.item.flags ? "-6" : "") + c_levelString[model.item.strengthLevel] + (model.item.secure ? "-secure" : "") + "-symbolic"
+                                name: "network-wireless" + (model.item.flags === 2 ? "-7" : model.item.flags === 1 ? "-6" : "") + c_levelString[model.item.strengthLevel] + (model.item.secure ? "-secure" : "") + "-symbolic"
                                 height: 16
                                 width: 16
                             }

@@ -34,6 +34,14 @@
         <file alias="wireless6-no-route-symbolic">resources/light/wireless6-no-route-symbolic.svg</file>
         <file alias="wireless6-offline-symbolic">resources/light/wireless6-offline-symbolic.svg</file>
         <file alias="wireless6-warning-symbolic">resources/light/wireless6-warning-symbolic.svg</file>
+        <file alias="wireless7-0-symbolic">resources/light/wireless7-0-symbolic.svg</file>
+        <file alias="wireless7-20-symbolic">resources/light/wireless7-20-symbolic.svg</file>
+        <file alias="wireless7-40-symbolic">resources/light/wireless7-40-symbolic.svg</file>
+        <file alias="wireless7-60-symbolic">resources/light/wireless7-60-symbolic.svg</file>
+        <file alias="wireless7-80-symbolic">resources/light/wireless7-80-symbolic.svg</file>
+        <file alias="wireless7-no-route-symbolic">resources/light/wireless7-no-route-symbolic.svg</file>
+        <file alias="wireless7-offline-symbolic">resources/light/wireless7-offline-symbolic.svg</file>
+        <file alias="wireless7-warning-symbolic">resources/light/wireless7-warning-symbolic.svg</file>
     </qresource>
     <qresource prefix="/dark">
         <file alias="network-wired-symbolic-connecting1">resources/dark/network-wired-symbolic-connecting1.svg</file>
@@ -70,6 +78,14 @@
         <file alias="wireless6-no-route-symbolic">resources/dark/wireless6-no-route-symbolic.svg</file>
         <file alias="wireless6-offline-symbolic">resources/dark/wireless6-offline-symbolic.svg</file>
         <file alias="wireless6-warning-symbolic">resources/dark/wireless6-warning-symbolic.svg</file>
+        <file alias="wireless7-0-symbolic">resources/dark/wireless7-0-symbolic.svg</file>
+        <file alias="wireless7-20-symbolic">resources/dark/wireless7-20-symbolic.svg</file>
+        <file alias="wireless7-40-symbolic">resources/dark/wireless7-40-symbolic.svg</file>
+        <file alias="wireless7-60-symbolic">resources/dark/wireless7-60-symbolic.svg</file>
+        <file alias="wireless7-80-symbolic">resources/dark/wireless7-80-symbolic.svg</file>
+        <file alias="wireless7-no-route-symbolic">resources/dark/wireless7-no-route-symbolic.svg</file>
+        <file alias="wireless7-offline-symbolic">resources/dark/wireless7-offline-symbolic.svg</file>
+        <file alias="wireless7-warning-symbolic">resources/dark/wireless7-warning-symbolic.svg</file>
     </qresource>
     <qresource prefix="/common">
         <file alias="list_select">resources/common/list_select.png</file>

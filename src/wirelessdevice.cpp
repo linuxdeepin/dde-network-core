@@ -176,7 +176,11 @@ bool AccessPoints::hidden() const
 
 AccessPoints::WlanType AccessPoints::type() const
 {
-    return (m_proxy->isWlan6() ? WlanType::wlan6 : WlanType::wlan);
+    if (m_proxy->isWlan7())
+        return WlanType::wlan7;
+    if (m_proxy->isWlan6())
+        return WlanType::wlan6;
+    return WlanType::wlan;
 }
 
 /**
