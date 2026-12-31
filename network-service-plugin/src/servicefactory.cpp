@@ -64,7 +64,6 @@ QObject *ServiceFactory::createServiceObject(bool isSystem)
             QDBusConnection::RegisterOptions opts = QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals | QDBusConnection::ExportAllProperties;
             m_dbusConnection->registerObject("/org/deepin/service/SystemNetwork", obj, opts);
 
-            QDBusConnection::systemBus().registerService("org.deepin.dde.Network1");
             return new network::systemservice::NetworkDBus(*m_dbusConnection, this);
         }
 
@@ -79,7 +78,6 @@ QObject *ServiceFactory::createServiceObject(bool isSystem)
     }
 
     if (isSystem) {
-        bool ret = QDBusConnection::systemBus().registerService("org.deepin.dde.Network1");
         network::systemservice::NetworkDBus *networkDBus = new network::systemservice::NetworkDBus(*m_dbusConnection, this);
         QDBusConnection::RegisterOptions opts = QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals | QDBusConnection::ExportAllProperties;
         return networkDBus;
