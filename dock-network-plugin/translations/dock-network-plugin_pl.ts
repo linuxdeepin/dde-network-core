@@ -247,7 +247,7 @@
     </message>
     <message>
         <source>Off</source>
-        <translation>Wył</translation>
+        <translation>Wył.</translation>
     </message>
     <message>
         <source>Wired Network</source>
