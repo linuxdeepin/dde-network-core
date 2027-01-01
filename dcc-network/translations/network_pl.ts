@@ -309,7 +309,7 @@
     </message>
     <message>
         <source>If you want to use the personal hotspot, disable &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Airplane Mode&lt;/a&gt; first and then enable the wireless network adapter.</source>
-        <translation>Jeśli chcesz korzystać z osobistego Hotspota, najpierw wyłącz &lt;a style=&quot;text-decoration: none;&quot; href=&quot;Airplane Mode&quot;&gt;Tryb samolotowy&lt;/a&gt; i włącz bezprzewodową kartę sieciową.</translation>
+        <translation>Jeśli chcesz korzystać z osobistego Hotspota, najpierw wyłącz &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Tryb samolotowy&lt;/a&gt; i włącz bezprzewodową kartę sieciową.</translation>
     </message>
     <message>
         <source>Enable &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network&apos;&gt;Wireless Network Adapter&lt;/a&gt; first if you want to use the personal hotspot.</source>
@@ -527,7 +527,7 @@
     </message>
     <message>
         <source>Disable &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Airplane Mode&lt;/a&gt; first if you want to connect to a wireless network</source>
-        <translation>Najpierw wyłącz &lt;a style=&quot;text-decoration: none;&quot; href=&quot;Airplane Mode&quot;&gt;Tryb samolotowy&lt;/a&gt;, aby połączyć się z siecią bezprzewodową</translation>
+        <translation>Najpierw wyłącz &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Tryb samolotowy&lt;/a&gt;, aby połączyć się z siecią bezprzewodową</translation>
     </message>
     <message>
         <source>Disable hotspot first if you want to connect to a wireless network</source>
