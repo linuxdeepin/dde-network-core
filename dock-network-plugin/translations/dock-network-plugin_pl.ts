@@ -103,7 +103,7 @@
     </message>
     <message>
         <source>To connect &quot;%1&quot;, please set up your authentication info after logging in</source>
-        <translation>Aby połączyć się z &quot;%1&quot;, skonfiguruj informacje uwierzytelniające</translation>
+        <translation>Aby połączyć się z &quot;%1&quot;, skonfiguruj informacje uwierzytelniające po zalogowaniu</translation>
     </message>
 </context>
 <context>
@@ -247,7 +247,7 @@
     </message>
     <message>
         <source>Off</source>
-        <translation>Wył</translation>
+        <translation>Wył.</translation>
     </message>
     <message>
         <source>Wired Network</source>
@@ -283,7 +283,7 @@
     <name>dde::network::NetWiredWidget</name>
     <message>
         <source>Disconnect</source>
-        <translation>Disconnect</translation>
+        <translation>Rozłącz</translation>
     </message>
 </context>
 <context>
@@ -318,7 +318,7 @@
     <name>dde::network::NetWirelessWidget</name>
     <message>
         <source>Disconnect</source>
-        <translation>Disconnect</translation>
+        <translation>Rozłącz</translation>
     </message>
 </context>
 <context>

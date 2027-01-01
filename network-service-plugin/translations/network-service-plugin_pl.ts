@@ -432,7 +432,7 @@
     </message>
     <message>
         <source>Unable to connect &quot;%1&quot;</source>
-        <translation>Nie można połączyć się z %1</translation>
+        <translation>Nie można połączyć się z &quot;%1&quot;</translation>
     </message>
     <message>
         <source>To connect &quot;%1&quot;, please set up your authentication info</source>

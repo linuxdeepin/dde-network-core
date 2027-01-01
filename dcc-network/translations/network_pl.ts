@@ -191,7 +191,7 @@
     </message>
     <message>
         <source>%1 Network Properties</source>
-        <translation>%1 Ustawienia sieci</translation>
+        <translation>Właściwości sieci %1</translation>
     </message>
 </context>
 <context>
@@ -301,7 +301,7 @@
     </message>
     <message>
         <source>Hotspot Sharing Device</source>
-        <translation>Udostępnianie urządzenia Hotspot</translation>
+        <translation>Urządzenie udostępniające Hotspot</translation>
     </message>
     <message>
         <source>If you want to use the personal hotspot, disable Airplane Mode first and then enable the wireless network adapter.</source>
@@ -309,7 +309,7 @@
     </message>
     <message>
         <source>If you want to use the personal hotspot, disable &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Airplane Mode&lt;/a&gt; first and then enable the wireless network adapter.</source>
-        <translation>Jeśli chcesz korzystać z osobistego Hotspota, najpierw wyłącz &lt;a style=&quot;text-decoration: none;&quot; href=&quot;Airplane Mode&quot;&gt;Tryb samolotowy&lt;/a&gt; i włącz bezprzewodową kartę sieciową.</translation>
+        <translation>Jeśli chcesz korzystać z osobistego Hotspota, najpierw wyłącz &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Tryb samolotowy&lt;/a&gt; i włącz bezprzewodową kartę sieciową.</translation>
     </message>
     <message>
         <source>Enable &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network&apos;&gt;Wireless Network Adapter&lt;/a&gt; first if you want to use the personal hotspot.</source>
@@ -336,7 +336,7 @@
     </message>
     <message>
         <source>%1 Network Properties</source>
-        <translation>%1 Ustawienia sieci</translation>
+        <translation>Właściwości sieci %1</translation>
     </message>
 </context>
 <context>
@@ -473,7 +473,7 @@
     </message>
     <message>
         <source>%1 Network Properties</source>
-        <translation>%1 Ustawienia sieci</translation>
+        <translation>Właściwości sieci %1</translation>
     </message>
 </context>
 <context>
@@ -527,7 +527,7 @@
     </message>
     <message>
         <source>Disable &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Airplane Mode&lt;/a&gt; first if you want to connect to a wireless network</source>
-        <translation>Najpierw wyłącz &lt;a style=&quot;text-decoration: none;&quot; href=&quot;Airplane Mode&quot;&gt;Tryb samolotowy&lt;/a&gt;, aby połączyć się z siecią bezprzewodową</translation>
+        <translation>Najpierw wyłącz &lt;a style=&apos;text-decoration: none;&apos; href=&apos;network/airplaneMode&apos;&gt;Tryb samolotowy&lt;/a&gt;, aby połączyć się z siecią bezprzewodową</translation>
     </message>
     <message>
         <source>Disable hotspot first if you want to connect to a wireless network</source>
@@ -1158,7 +1158,7 @@
     </message>
     <message>
         <source>Saved</source>
-        <translation>Zapisz</translation>
+        <translation>Zapisane</translation>
     </message>
     <message>
         <source>Ask</source>
@@ -1366,7 +1366,7 @@
     </message>
     <message>
         <source>Customize Tunnel MTU</source>
-        <translation>Dostosuj tunel MTU</translation>
+        <translation>Dostosuj MTU tunelu</translation>
     </message>
     <message>
         <source>Customize UDP Fragment Size</source>
@@ -1382,7 +1382,7 @@
     </message>
     <message>
         <source>Randomize Remote Hosts</source>
-        <translation>Losowo wybieraj zdalnych hostów</translation>
+        <translation>Losowo wybieraj zdalne hosty</translation>
     </message>
     <message>
         <source>Domain</source>
@@ -1686,7 +1686,7 @@
     </message>
     <message>
         <source>To connect &quot;%1&quot;, please set up your authentication info after logging in</source>
-        <translation>Aby połączyć się z &quot;%1&quot;, skonfiguruj informacje uwierzytelniające</translation>
+        <translation>Aby połączyć się z &quot;%1&quot;, skonfiguruj informacje uwierzytelniające po zalogowaniu</translation>
     </message>
 </context>
 <context>
